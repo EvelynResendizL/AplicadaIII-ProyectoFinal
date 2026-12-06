@@ -10,6 +10,18 @@ Con datos de la marcha de niños con parálisis cerebral, ¿podemos identificar 
 
 Como contraste, agregamos un **segundo ejemplo con datos de tiroides** (UCI), donde los grupos sí existen y el diagnóstico es conocido, para mostrar cuándo el método funciona bien y cuándo no.
 
+## Contexto de las bases
+
+### Marcha en niños con parálisis cerebral
+
+El estándar para el diagnóstico clínico de las patologías del movimiento es la captura óptica de movimiento en laboratorio (*laboratory-based optical motion capture*). Esta técnica se usa para diagnosticar, planear el tratamiento y dar seguimiento a sus resultados, pero su costo y el tiempo que requiere limitan su uso rutinario. Algunas métricas de la marcha, como la velocidad, la cadencia y el ángulo de flexión de la rodilla en su máxima extensión, forman parte del diagnóstico y de la planeación del tratamiento de la parálisis cerebral.
+
+Usamos los datos publicados por Kidziński et al. (2020) de 95 niños con parálisis cerebral atendidos en el Gillette Children's Specialty Healthcare. Ellos usaron estos datos para entrenar redes neuronales que predicen las métricas a partir de video, es decir, un enfoque supervisado. Nuestro objetivo es otro: explorar si los niños se agrupan por sí solos según la severidad de su marcha, sin darle esa información al modelo. Para evaluarlo, comparamos los grupos con el *Gait Deviation Index* (GDI), que vale 100 para una marcha típica y disminuye 10 puntos por cada desviación estándar que la marcha se aleja de la normalidad.
+
+### Función tiroidea
+
+La glándula tiroides regula el metabolismo mediante las hormonas tiroxina (T4) y triyodotironina (T3), cuya producción es controlada por la hormona estimulante de la tiroides (TSH). Si la glándula produce una mayor cantidad de estas hormonas, se habla de hipertiroidismo, y si produce una menor cantidad, de hipotiroidismo. El diagnóstico se hace con análisis de sangre: en el hipertiroidismo la T4 y la T3 suben y la TSH baja, y en el hipotiroidismo ocurre lo contrario. La base que usamos (Coomans et al., 1983) contiene 215 pacientes con cinco de estas mediciones y su diagnóstico: normal (150), hipertiroidismo (35) o hipotiroidismo (30). Como el diagnóstico se basa en gran parte en estas mismas mediciones, se espera que los pacientes de cada diagnóstico formen grupos separados.
+
 ## Estructura
 
 ```
@@ -137,6 +149,7 @@ Abre `pagina/index.html` en cualquier navegador. Recorre los pasos del algoritmo
 
 - Funciona con **cualquier CSV**: en el paso 1, elige "Subir mi propio CSV", marca las variables del modelo y, si quieres, una variable de comparación.
 - En el paso 1 también puedes elegir la base de **tiroides**; ya trae marcadas sus 5 variables y el diagnóstico como comparación (cortes 1.5 y 2.5).
+- Con el botón **2D / 3D** puedes ver los datos y los elipsoides de cada normal en tres variables a la vez (se gira arrastrando). La vista 3D usa la librería Plotly, que se descarga al elegirla, así que necesita internet; la 2D funciona sin conexión.
 - El algoritmo de la página es el mismo que el de `codigo/gmm_em.py` (escrito en JavaScript).
 - Si cambias `gmm_em.py` o `plantilla.html`, regenera la página con `python pagina/construir.py`.
 
@@ -175,7 +188,20 @@ Mismo procedimiento con los 5 análisis de sangre (ver la sección [Datos](#dato
 - Contra `sklearn`: log L −471.4 (sklearn) contra −473.5 (nuestro), con los mismos pesos π. Ambos llegan prácticamente a la misma solución.
 - En la página interactiva el BIC elige K = 5 diagonal (ARI 0.88): usa otra semilla y otro generador de números aleatorios, y esos modelos están a menos de 5 puntos de BIC. Es otro ejemplo de la nota sobre máximos locales.
 
-**Por qué aquí sí funciona y en la marcha no:** los tres diagnósticos se definen justamente por niveles distintos de estas hormonas (hiper: T4 y T3 altas y TSH baja; hipo: T4 baja y TSH alta), así que forman nubes separadas que una mezcla de normales detecta sin ver la etiqueta. En la marcha, la severidad cambia de forma continua y los grupos se traslapan.
+## ¿Por qué falla en la marcha y funciona en la tiroides?
+
+| | Marcha (95 niños) | Tiroides (215 pacientes) |
+|---|---|---|
+| Ventaja del mejor modelo sobre un solo grupo (BIC) | menos de 3 puntos: evidencia débil | ~1,615 puntos: evidencia abrumadora |
+| ARI contra la variable externa | ≈ 0.06 (GDI) | 0.88 (diagnóstico) |
+| Cómo se ven los datos | una nube principal con colas; los grupos se traslapan | nubes separadas, una por diagnóstico |
+| ¿La variable externa se define con las variables del modelo? | solo en parte: el GDI usa muchos otros ángulos | en gran parte: el diagnóstico se basa sobre todo en estas hormonas |
+
+**Marcha.** En este caso el modelo no recupera la severidad (ARI ≈ 0.06), y tiene sentido en el contexto clínico particular. Primero, el GDI también depende de los ángulos de la pelvis, la cadera, la rodilla y el tobillo a lo largo de todo el ciclo de la marcha. Segundo, la parálisis cerebral se manifiesta de formas distintas: un niño puede caminar lento, otro con la rodilla flexionada y otro con alteraciones en el tobillo o la cadera, y todos pueden tener el mismo GDI. De lo anterior, pareciera que los grupos del modelo más bien describen patrones de marcha, mas no reproducen los niveles de severidad.
+
+**Tiroides.** Aquí el modelo sí recupera el diagnóstico (ARI = 0.88), y también tiene sentido clínico. El hipertiroidismo y el hipotiroidismo mueven las hormonas en direcciones opuestas (T4 y T3 altas con TSH baja, o T4 baja con TSH alta), así que cada diagnóstico ocupa su propia región del espacio y una mezcla de normales la encuentra sin ver la etiqueta. El modelo incluso separa a los pacientes con hipotiroidismo en dos grupos (TSH muy alta, o respuesta fuerte a la TRH): son variantes del mismo diagnóstico, no errores. Como el diagnóstico se basa en gran parte en estas mismas mediciones, parte de la coincidencia viene "de fábrica" (ver Limitaciones).
+
+**En resumen:** el GMM recupera una clasificación cuando esa clasificación corresponde a regiones separadas en las variables que usa el modelo. Si la variable externa depende de información que el modelo no ve, o si una misma categoría se manifiesta de formas distintas, los grupos describen otra cosa (aquí, patrones de marcha) y no la variable que queríamos reproducir.
 
 ## Limitaciones
 

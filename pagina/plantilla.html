@@ -46,7 +46,7 @@ header p{margin:8px 0 0;color:var(--muted);max-width:76ch}
 .bar .lbl{margin-right:2px}
 .kseg{display:flex;gap:4px}.kseg button{width:40px;padding:0}
 .kseg button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
-#plotFig{min-height:470px}@media(max-width:600px){#plotFig{min-height:380px}}
+#plotFig{min-height:470px}#plot3d{position:absolute;inset:0}@media(max-width:600px){#plotFig{min-height:380px}}
 .dots{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
 .dots button{width:36px;min-height:36px;padding:0;border-radius:50%;font-size:14px}
 .dots button.on{background:var(--acc);border-color:var(--acc);color:#fff}
@@ -73,6 +73,16 @@ tr.best td{background:#eff6ff;font-weight:500}
 .starts{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px;margin:0 0 12px}.starts span{border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-variant-numeric:tabular-nums;font-size:15px}.starts small{display:block;font-size:12px;color:var(--muted)}.starts .win{border-color:#93c5fd;background:#eff6ff;color:#1d4ed8;font-weight:700}
 .note{font-size:14px;background:#fffbeb;border-radius:10px;padding:10px 12px;margin:0 0 12px}
 </style>
+<style>
+.ctxbox{margin-bottom:18px;border-left:5px solid var(--acc);background:#f8fbff}
+.ctxbox summary{cursor:pointer;font-weight:700;font-size:18px;min-height:32px;display:flex;align-items:center;gap:8px}
+.ctxbox summary::after{content:"Ocultar";margin-left:auto;font-size:13px;font-weight:500;color:var(--acc)}
+.ctxbox details:not([open]) summary::after{content:"Mostrar"}
+.ctxbox p{margin:10px 0 0;max-width:110ch}
+.pasos{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
+.pasos b{font-size:14px}
+</style>
+<section class="wrap" id="ctxWrap" hidden><div class="card ctxbox" id="ctx" role="region" aria-label="Contexto de la base de datos"></div></section>
 <section class="wrap main">
   <div class="card" style="padding:14px">
     <div class="bar">
@@ -81,16 +91,19 @@ tr.best td{background:#eff6ff;font-weight:500}
       <select id="tipo" aria-label="Forma de la covarianza">
         <option value="full">Σ completa</option><option value="tied">Σ compartida</option><option value="diag">Σ diagonal</option><option value="spherical">Σ esférica</option>
       </select>
+      <div class="kseg" id="vseg" role="group" aria-label="Vista"><button data-v="2" aria-pressed="true">2D</button><button data-v="3" aria-pressed="false">3D</button></div>
     </div>
     <div class="bar">
       <span class="lbl">Ejes</span>
       <select id="ax0" aria-label="Eje horizontal"></select>
       <select id="ax1" aria-label="Eje vertical"></select>
+      <select id="ax2" aria-label="Tercer eje" hidden></select>
     </div>
-    <div class="fig" id="plotFig"><svg id="plot" role="img" aria-label="Diagrama de dispersión de los datos y los grupos"></svg></div>
+    <div class="fig" id="plotFig"><svg id="plot" role="img" aria-label="Diagrama de dispersión de los datos y los grupos"></svg><div id="plot3d" hidden role="img" aria-label="Diagrama de dispersión en 3D de los datos y los grupos"></div></div>
     <div class="lbl" id="cap" style="padding:6px 4px 0"></div>
   </div>
   <div class="card">
+    <div class="pasos"><b>Pasos del proceso</b><span class="lbl" id="pasoN"></span></div>
     <div class="dots" id="dots"></div>
     <div class="tag" id="sTag"></div>
     <div id="sTitle"></div>
@@ -118,12 +131,26 @@ tr.best td{background:#eff6ff;font-weight:500}
 <script>
 {
 const CSV95=__CSV95__, CSV190=__CSV190__, CSVTIR=__CSVTIR__, BLOCKS=__BLOCKS__, FULL=__FULL__;
-// Bases incluidas: archivo, variables del modelo, variable de comparación y cortes para formar sus niveles.
+// Bases incluidas: archivo, variables del modelo, variable de comparación, cortes para formar sus niveles
+// y (opcional) los ejes iniciales de la gráfica: dos en 2D y el tercero en 3D.
 const PRESETS={
- '95':{csv:CSV95,file:'marcha_95.csv',label:'Marcha: 95 niños (promedio de ambas piernas)',vars:['speed','cadence','KneeFlex_maxExtension'],cmp:'GDI',cuts:[70,80,90]},
- '190':{csv:CSV190,file:'marcha_190.csv',label:'Marcha: 190 piernas',vars:['speed','cadence','KneeFlex_maxExtension'],cmp:'GDI',cuts:[70,80,90]},
- 'tir':{csv:CSVTIR,file:'tiroides.csv',label:'Tiroides: 215 pacientes (UCI)',vars:['T3_resina','T4_total','T3_total','TSH_basal','TSH_dif'],cmp:'diagnostico',cuts:[1.5,2.5]},
+ '95':{csv:CSV95,file:'marcha_95.csv',label:'Marcha: 95 niños (promedio de ambas piernas)',vars:['speed','cadence','KneeFlex_maxExtension'],cmp:'GDI',cuts:[70,80,90],ctx:'marcha'},
+ '190':{csv:CSV190,file:'marcha_190.csv',label:'Marcha: 190 piernas',vars:['speed','cadence','KneeFlex_maxExtension'],cmp:'GDI',cuts:[70,80,90],ctx:'marcha'},
+ 'tir':{csv:CSVTIR,file:'tiroides.csv',label:'Tiroides: 215 pacientes (UCI)',vars:['T3_resina','T4_total','T3_total','TSH_basal','TSH_dif'],cmp:'diagnostico',cuts:[1.5,2.5],ejes:['T4_total','T3_total','TSH_basal'],ctx:'tiroides'},
 };
+// Contexto clínico de cada base (paso 1) y por qué el modelo recupera o no la variable externa (último paso).
+const CONTEXTO={
+ marcha:{titulo:'Contexto: marcha en niños con parálisis cerebral',
+  datos:`<p>El estándar para el diagnóstico clínico de las patologías del movimiento es la captura óptica de movimiento en laboratorio (<i>laboratory-based optical motion capture</i>). Esta técnica se usa para diagnosticar, planear el tratamiento y dar seguimiento a sus resultados, pero su costo y el tiempo que requiere limitan su uso rutinario. Algunas métricas de la marcha, como la velocidad, la cadencia y el ángulo de flexión de la rodilla en su máxima extensión, forman parte del diagnóstico y de la planeación del tratamiento de la parálisis cerebral.</p>
+   <p>Usamos los datos publicados por Kidziński et al. (2020) de 95 niños con parálisis cerebral atendidos en el Gillette Children's Specialty Healthcare. Ellos usaron estos datos para entrenar redes neuronales que predicen las métricas a partir de video, es decir, un enfoque supervisado. Nuestro objetivo es otro: explorar si los niños se agrupan por sí solos según la severidad de su marcha, sin darle esa información al modelo. Para evaluarlo, comparamos los grupos con el <i>Gait Deviation Index</i> (GDI), que vale 100 para una marcha típica y disminuye 10 puntos por cada desviación estándar que la marcha se aleja de la normalidad.</p>`,
+  resultado:`<p><b>¿Por qué no recupera la severidad?</b> Con el modelo que elige el BIC, el ARI es ≈ 0.06, y tiene sentido en el contexto clínico particular. Primero, el GDI también depende de los ángulos de la pelvis, la cadera, la rodilla y el tobillo a lo largo de todo el ciclo de la marcha. Segundo, la parálisis cerebral se manifiesta de formas distintas: un niño puede caminar lento, otro con la rodilla flexionada y otro con alteraciones en el tobillo o la cadera, y todos pueden tener el mismo GDI. De lo anterior, pareciera que los grupos del modelo más bien describen patrones de marcha, mas no reproducen los niveles de severidad.</p>`},
+ tiroides:{titulo:'Contexto: función tiroidea',
+  datos:`<p>La glándula tiroides regula el metabolismo mediante las hormonas tiroxina (T4) y triyodotironina (T3), cuya producción es controlada por la hormona estimulante de la tiroides (TSH). Si la glándula produce una mayor cantidad de estas hormonas, se habla de hipertiroidismo, y si produce una menor cantidad, de hipotiroidismo. El diagnóstico se hace con análisis de sangre: en el hipertiroidismo la T4 y la T3 suben y la TSH baja, y en el hipotiroidismo ocurre lo contrario. La base que usamos (Coomans et al., 1983) contiene 215 pacientes con cinco de estas mediciones y su diagnóstico: normal (150), hipertiroidismo (35) o hipotiroidismo (30). Como el diagnóstico se basa en gran parte en estas mismas mediciones, se espera que los pacientes de cada diagnóstico formen grupos separados.</p>`,
+  resultado:`<p><b>¿Por qué aquí sí funciona?</b> Con el modelo que elige el BIC, el ARI es ≈ 0.88, y también tiene sentido clínico. El hipertiroidismo y el hipotiroidismo mueven las hormonas en direcciones opuestas (T4 y T3 altas con TSH baja, o T4 baja con TSH alta), así que cada diagnóstico ocupa su propia región del espacio y una mezcla de normales la encuentra sin ver la etiqueta. Si el modelo separa a los pacientes con hipotiroidismo en más de un grupo, son variantes del mismo diagnóstico, no errores. Como el diagnóstico se basa en gran parte en estas mismas mediciones, parte de la coincidencia viene “de fábrica”.</p>`},
+};
+const ctxActual=()=>{const pr=PRESETS[presetKey];return pr&&pr.ctx?CONTEXTO[pr.ctx]:null};
+function pintarContexto(){const c=ctxActual(),el=$('ctx'),k=c?c.titulo:'';if(el.dataset.k===k)return;   // solo se redibuja al cambiar de base
+  el.dataset.k=k;$('ctxWrap').hidden=!c;el.innerHTML=c?`<details open><summary>${c.titulo}</summary>${c.datos}</details>`:''}
 const NAMES={speed:'Velocidad (m/s)',cadence:'Cadencia (zancadas/s)',GDI:'GDI',KneeFlex_maxExtension:'Flexión de rodilla (°)',nino:'Niño',
   T3_resina:'Captación de T3 por resina (%)',T4_total:'Tiroxina total (T4)',T3_total:'Triyodotironina total (T3)',TSH_basal:'TSH basal',TSH_dif:'Cambio de TSH tras TRH',diagnostico:'Diagnóstico (1 normal, 2 hiper, 3 hipo)'};
 const SHORT={speed:'Velocidad',cadence:'Cadencia',GDI:'GDI',KneeFlex_maxExtension:'Rodilla',nino:'Niño',
@@ -136,7 +163,7 @@ const $=id=>document.getElementById(id);
 const f=(v,d=2)=>Number.isFinite(v)?v.toLocaleString('es-MX',{minimumFractionDigits:d,maximumFractionDigits:d}):'–';
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 
-let DS=null,presetKey='95',fileName='marcha_95.csv',sel=[],cmp=-1,ax=[0,1],D=null,K=3,tipo='full',fitR=null,grid=null,step=0,selPt=null,timer=null,animT=null,cuts=null,dataErr='';
+let DS=null,presetKey='95',fileName='marcha_95.csv',sel=[],cmp=-1,ax=[0,1],az=2,vista=2,D=null,K=3,tipo='full',fitR=null,grid=null,step=0,selPt=null,timer=null,animT=null,cuts=null,dataErr='';
 
 function parseCSV(txt){
   const lines=txt.replace(/\r/g,'').split('\n').filter(l=>l.trim()!=='');if(lines.length<2)throw new Error('El archivo necesita encabezado y al menos una fila.');
@@ -153,7 +180,8 @@ function setData(txt,name,preset,key){
   DS=parseCSV(txt);presetKey=key;fileName=name;const c=DS.cols;  // presetKey cambia solo si el CSV se pudo leer
   if(preset){sel=preset.vars.map(n=>c.findIndex(x=>x.name===n));cmp=c.findIndex(x=>x.name===preset.cmp)}
   else{sel=c.map((x,j)=>x.numeric&&!x.isId?j:-1).filter(j=>j>=0);cmp=-1}
-  ax=[0,Math.min(1,sel.length-1)];cuts=null;
+  ax=[0,Math.min(1,sel.length-1)];az=2;cuts=null;
+  if(preset&&preset.ejes){const e=preset.ejes.map(n=>preset.vars.indexOf(n));ax=[e[0],e[1]];az=e[2]}   // índices dentro de las variables del modelo
 }
 function prepare(){
   dataErr='';D=null;fitR=null;grid=null;
@@ -221,6 +249,8 @@ function view(){
   return{mode:'hard',P:b.P,G:b.g,z:false};
 }
 function draw(){
+  if(vista===3){draw3d();return}
+  plot.style.display='';$('plot3d').hidden=true;
   const W=plot.clientWidth,H=plot.clientHeight;if(!W)return;if(!D){plot.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" font-size="14" fill="#6b7280">${esc(dataErr||'Cargando datos…')}</text>`;return}
   const v=view(),a=ax[0],c=ax[1],sm=W<520,pl=sm?42:56,pr=12,pt=12,pb=sm?40:46,Z=D.Z;
   const xs=Z.map(p=>p[a]),ys=Z.map(p=>p[c]),x0=Math.min(...xs)-.3,x1=Math.max(...xs)+.3,y0=Math.min(...ys)-.3,y1=Math.max(...ys)+.3;
@@ -241,6 +271,39 @@ function draw(){
   if(v.P)v.P.mu.forEach((m,k)=>{const x=X(m[a]),y=Y(m[c]);o+=`<path d="M${x-9},${y}H${x+9}M${x},${y-9}V${y+9}" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M${x-9},${y}H${x+9}M${x},${y-9}V${y+9}" stroke="${COL[k]}" stroke-width="3.5" stroke-linecap="round"/>`});
   plot.innerHTML=o;
   $('cap').textContent=`${D.n} observaciones. Cada punto es una fila de la base; toca uno para ver sus datos.`+(v.P?' Las elipses encierran ≈86% de cada normal (2σ) y la cruz es su centro μₖ.':'')+(D.r>2&&v.P?` El modelo usa ${D.r} variables; aquí ves la proyección en dos de ellas.`:'')+(step>=7?' Borde negro: asignación incierta (γ máxima < 0.8).':'');
+}
+// --- Vista 3D: Plotly se descarga solo la primera vez que se elige 3D; la vista 2D no depende de internet ---
+const PLOTLY_URL='https://cdn.plot.ly/plotly-2.35.2.min.js';let plotlyListo=null;
+function cargarPlotly(){if(!plotlyListo)plotlyListo=new Promise((ok,mal)=>{const s=document.createElement('script');s.src=PLOTLY_URL;s.onload=ok;s.onerror=()=>{plotlyListo=null;mal()};document.head.append(s)});return plotlyListo}
+function ejes3(){const[a,b]=ax;return[a,b,az!==a&&az!==b&&az<D.r?az:[...Array(D.r).keys()].find(j=>j!==a&&j!==b)]}
+function elipsoide(m,S,E,aU){   // superficie a 2σ de la normal (marginal en los tres ejes E): m + 2 L u, con |u| = 1
+  const L=chol(E.map(i=>E.map(j=>S[i][j])));if(!L)return null;const o={x:[],y:[],z:[]},c=['x','y','z'];
+  for(let i=0;i<=12;i++)for(let j=0;j<24;j++){const v=Math.PI*i/12,w=2*Math.PI*j/24,u=[Math.cos(w)*Math.sin(v),Math.sin(w)*Math.sin(v),Math.cos(v)];
+    for(let r=0;r<3;r++)o[c[r]].push(aU(r,m[E[r]]+2*(L[r][0]*u[0]+L[r][1]*u[1]+L[r][2]*u[2])))}
+  return o}
+function draw3d(){
+  const div=$('plot3d');plot.style.display='none';div.hidden=false;
+  if(!D){div.innerHTML=`<p class="lbl" style="padding:16px">${esc(dataErr||'Cargando datos…')}</p>`;return}
+  if(!window.Plotly){div.innerHTML='<p class="lbl" style="padding:16px">Cargando la vista 3D…</p>';
+    cargarPlotly().then(draw).catch(()=>{div.innerHTML='<p class="err" style="padding:16px">No se pudo cargar la vista 3D: necesita conexión a internet. La vista 2D sí funciona sin conexión.</p>'});return}
+  const v=view(),E=ejes3(),aU=(r,q)=>v.z?q:q*D.sd[E[r]]+D.mean[E[r]],sfx=v.z?' (estandarizada)':'';
+  const P3=[0,1,2].map(r=>D.Z.map(p=>aU(r,p[E[r]]))),todos=D.Z.map((_,i)=>i);
+  const color=i=>v.mode==='lab'?COL[v.lab[i]]:v.mode==='soft'?mix(v.G[i]):v.mode==='hard'?COL[v.G[i].indexOf(Math.max(...v.G[i]))]:'#b6bcc6';
+  const txt=i=>`Fila ${D.keep[i]+1}<br>`+D.names.map((n,j)=>`${esc(sh(n))}: ${f(D.X[i][j],2)}`).join('<br>')+(v.G&&v.mode!=='lab'?'<br>γ máx = '+f(Math.max(...v.G[i]),2):'');
+  const puntos=(idx,marker)=>({type:'scatter3d',mode:'markers',x:idx.map(i=>P3[0][i]),y:idx.map(i=>P3[1][i]),z:idx.map(i=>P3[2][i]),
+    customdata:idx,text:idx.map(txt),hoverinfo:'text',showlegend:false,marker});
+  const tr=[puntos(todos,{size:4.5,color:todos.map(color),line:{color:'#ffffff',width:1}})];
+  if(v.mode==='hard')tr.push(puntos(todos.filter(i=>Math.max(...v.G[i])<.8),{size:9,color:'#111827',symbol:'circle-open'}));   // asignación incierta
+  if(v.P)v.P.mu.forEach((m,k)=>{const e=elipsoide(m,v.P.S[k],E,aU);if(e)tr.push({type:'mesh3d',...e,alphahull:0,color:COL[k],opacity:.13,hoverinfo:'skip',showlegend:false});
+    tr.push({type:'scatter3d',mode:'markers',x:[aU(0,m[E[0]])],y:[aU(1,m[E[1]])],z:[aU(2,m[E[2]])],showlegend:false,hoverinfo:'text',text:[`Centro μ del grupo ${k+1}`],
+      marker:{size:7,color:COL[k],symbol:'cross',line:{color:'#ffffff',width:1}}})});
+  if(selPt!==null&&selPt<D.n)tr.push(puntos([selPt],{size:12,color:'#111827',symbol:'circle-open'}));
+  const eje=r=>({title:{text:v.z?sh(D.names[E[r]])+sfx:nm(D.names[E[r]]),   /* nombre corto si es estandarizada, para que quepa */font:{size:13,color:'#1f2937'}},gridcolor:'#eef0f3',zerolinecolor:'#9ca3af',tickfont:{size:11,color:'#6b7280'},backgroundcolor:'#fff'});
+  Plotly.react(div,tr,{margin:{l:0,r:0,t:0,b:0},paper_bgcolor:'#fff',font:{family:'Inter, system-ui, sans-serif'},uirevision:E.join(),   // conserva el giro mientras no cambien los ejes
+    hoverlabel:{bgcolor:'#fff',bordercolor:'#d1d5db',font:{color:'#1f2937',size:13}},scene:{xaxis:eje(0),yaxis:eje(1),zaxis:eje(2),aspectmode:'cube',camera:{eye:{x:1.5,y:1.5,z:.9}}}},
+    {responsive:true,displaylogo:false});
+  if(!div.dataset.clic){div.dataset.clic='1';div.on('plotly_click',e=>{const p=e.points[0];if(p&&Number.isInteger(p.customdata)){selPt=p.customdata;draw();showPick()}})}
+  $('cap').textContent=`${D.n} observaciones. Arrastra para girar, usa la rueda para acercar y toca un punto para ver sus datos.`+(v.P?' Los elipsoides encierran ≈74% de cada normal (2σ en 3D) y la cruz es su centro μₖ.':'')+(D.r>3?` El modelo usa ${D.r} variables; aquí ves tres de ellas.`:'')+(step>=7?' Círculo negro: asignación incierta (γ máxima < 0.8).':'');
 }
 plot.addEventListener('click',e=>{const c=e.target.closest('circle[data-i]');if(!c)return;selPt=+c.dataset.i;draw();showPick()});
 function showPick(){
@@ -329,7 +392,8 @@ const STEPS=[
    const ari=ARI(lab,lv),word=ari<.1?'casi no coinciden':ari<.3?'coinciden poco':ari<.6?'coinciden moderadamente':'coinciden mucho';
    return`<p>${esc(name)} no se usó para formar los grupos: es como corregir un examen que el modelo hizo sin ver las respuestas.</p>${summary}${cutBox}
    <div class="scroll"><table><thead><tr><th>Grupo</th>${lvNames.map(l=>`<th>${esc(l)}</th>`).join('')}</tr></thead><tbody>${tab.map((row,k)=>`<tr><td><span class="sw" style="background:${COL[k]}"></span>${k+1}</td>${row.map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
-   <p>Índice de Rand ajustado (ARI) = <b>${f(ari,3)}</b>: los grupos y los niveles de ${esc(name)} ${word} (0 = como al azar, 1 = coincidencia perfecta). ${D.extNum?`Si algunos grupos tienen ${esc(name)} claramente distinto pero el ARI es bajo, los grupos capturan parte de la variable, pero un mismo grupo contiene varios niveles.`:''}</p>`},sec:'p7'}
+   <p>Índice de Rand ajustado (ARI) = <b>${f(ari,3)}</b>: los grupos y los niveles de ${esc(name)} ${word} (0 = como al azar, 1 = coincidencia perfecta). ${D.extNum?`Si algunos grupos tienen ${esc(name)} claramente distinto pero el ARI es bajo, los grupos capturan parte de la variable, pero un mismo grupo contiene varios niveles.`:''}</p>
+   ${ctxActual()&&PRESETS[presetKey].cmp===D.extName?`<div class="note">${ctxActual().resultado}</div>`:''}`},sec:'p7'}
 ];
 function ARI(a,b){const ka=Math.max(...a)+1,kb=Math.max(...b)+1,T=Array.from({length:ka},()=>Array(kb).fill(0));a.forEach((x,i)=>T[x][b[i]]++);
   const c2=x=>x*(x-1)/2,n=a.length,s=T.flat().reduce((p,v)=>p+c2(v),0),ra=T.reduce((p,row)=>p+c2(row.reduce((q,v)=>q+v,0)),0),cb=Array.from({length:kb},(_,j)=>T.reduce((p,row)=>p+row[j],0)).reduce((p,v)=>p+c2(v),0);
@@ -360,13 +424,17 @@ function startAnim(){stopAnim();if(!fitR)return;animT=1;draw();drawLL();const N=
 function render(){
   stopAnim();const s=STEPS[step],ready=D&&fitR&&fitR.best;
   if(step>0&&!ready){step=0}
+  $('pasoN').textContent=`Paso ${step+1} de ${STEPS.length} · toca un número para ir a ese paso`;pintarContexto();
   $('dots').innerHTML=STEPS.map((_,i)=>`<button class="${i===step?'on':i<step?'done':''}" data-s="${i}" aria-label="Paso ${i+1}">${i+1}</button>`).join('');
   $('sTag').textContent=STEPS[step].tag;$('sTitle').textContent=STEPS[step].t;
   try{$('sBody').innerHTML=STEPS[step].body()}catch(e){$('sBody').innerHTML=`<p class="err">${esc(e.message)}</p>`}
   $('sCode').innerHTML=hl(step===0?code1():BLOCKS[STEPS[step].sec]||'');
   $('prev').style.visibility=step?'visible':'hidden';$('next').textContent=step===STEPS.length-1?'Volver al inicio':'Siguiente';
   $('kseg').innerHTML=[1,2,3,4,5,6].map(k=>`<button data-k="${k}" aria-pressed="${k===K}">${k}</button>`).join('');$('tipo').value=tipo;
-  const axo=D?D.names.map((n,j)=>`<option value="${j}">${esc(nm(n))}</option>`).join(''):'';$('ax0').innerHTML=axo;$('ax1').innerHTML=axo;if(D){$('ax0').value=ax[0];$('ax1').value=ax[1]}
+  const axo=D?D.names.map((n,j)=>`<option value="${j}">${esc(nm(n))}</option>`).join(''):'';$('ax0').innerHTML=axo;$('ax1').innerHTML=axo;$('ax2').innerHTML=axo;if(D){$('ax0').value=ax[0];$('ax1').value=ax[1]}
+  const con3=!!D&&D.r>=3;if(!con3&&vista===3)vista=2;   // 3D necesita al menos tres variables en el modelo
+  $('vseg').querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.v===vista);if(b.dataset.v==='3'){b.disabled=!con3;b.title=con3?'':'Elige al menos tres variables para ver en 3D'}});
+  $('ax2').hidden=vista!==3;if(con3)$('ax2').value=ejes3()[2];
   draw();showPick();bindStep();
   if(step===5)startAnim();if(step===5)drawLL();if(step===6)drawBIC();if(step===8)drawStrip();
 }
@@ -393,6 +461,8 @@ $('kseg').onclick=e=>{const b=e.target.closest('button');if(!b||!D)return;K=+b.d
 $('tipo').onchange=e=>{tipo=e.target.value;if(D)refit()};
 $('ax0').onchange=e=>{ax[0]=+e.target.value;if(ax[0]===ax[1])ax[1]=(ax[0]+1)%D.r;render()};
 $('ax1').onchange=e=>{ax[1]=+e.target.value;if(ax[0]===ax[1])ax[0]=(ax[1]+1)%D.r;render()};
+$('ax2').onchange=e=>{az=+e.target.value;if(ax.includes(az)){const i=ax.indexOf(az);ax[i]=[...Array(D.r).keys()].find(j=>!ax.includes(j)&&j!==az)}render()};
+$('vseg').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;vista=+b.dataset.v;render()};
 $('fullCode').innerHTML=hl(FULL);
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(FULL);$('copy').textContent='Copiado'}catch(e){$('copy').textContent='Selecciona y copia a mano'}setTimeout(()=>$('copy').textContent='Copiar código',2000)};
 const ro=new ResizeObserver(()=>{draw();drawLL();drawBIC();drawStrip()});ro.observe(plot);
