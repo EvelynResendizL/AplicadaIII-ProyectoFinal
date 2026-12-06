@@ -6,7 +6,7 @@ Proyecto de Estadística Aplicada III. Ilustramos cómo se usa un **modelo de me
 
 ## La pregunta
 
-Con datos de la marcha de niños con parálisis cerebral, ¿podemos descubrir grupos de niños que caminan parecido usando solo **velocidad, cadencia y flexión de rodilla**? Después comparamos esos grupos con el **GDI** (Gait Deviation Index), un puntaje de qué tan alterada está la marcha que **no entra al modelo**.
+Con datos de la marcha de niños con parálisis cerebral, ¿podemos identificar la severidad de daño derivado de la parálisis cerebral usando **velocidad, cadencia y flexión de rodilla**? Después comparamos esos grupos con el **GDI** (Gait Deviation Index), un puntaje de qué tan alterada está la marcha que **no entra al modelo**.
 
 ## Estructura
 
