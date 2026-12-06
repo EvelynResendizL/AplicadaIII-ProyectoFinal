@@ -117,9 +117,17 @@ tr.best td{background:#eff6ff;font-weight:500}
 
 <script>
 {
-const CSV95=__CSV95__, CSV190=__CSV190__, BLOCKS=__BLOCKS__, FULL=__FULL__;
-const NAMES={speed:'Velocidad (m/s)',cadence:'Cadencia (zancadas/s)',GDI:'GDI',KneeFlex_maxExtension:'Flexión de rodilla (°)',nino:'Niño'};
-const SHORT={speed:'Velocidad',cadence:'Cadencia',GDI:'GDI',KneeFlex_maxExtension:'Rodilla',nino:'Niño'};
+const CSV95=__CSV95__, CSV190=__CSV190__, CSVTIR=__CSVTIR__, BLOCKS=__BLOCKS__, FULL=__FULL__;
+// Bases incluidas: archivo, variables del modelo, variable de comparación y cortes para formar sus niveles.
+const PRESETS={
+ '95':{csv:CSV95,file:'marcha_95.csv',label:'Marcha: 95 niños (promedio de ambas piernas)',vars:['speed','cadence','KneeFlex_maxExtension'],cmp:'GDI',cuts:[70,80,90]},
+ '190':{csv:CSV190,file:'marcha_190.csv',label:'Marcha: 190 piernas',vars:['speed','cadence','KneeFlex_maxExtension'],cmp:'GDI',cuts:[70,80,90]},
+ 'tir':{csv:CSVTIR,file:'tiroides.csv',label:'Tiroides: 215 pacientes (UCI)',vars:['T3_resina','T4_total','T3_total','TSH_basal','TSH_dif'],cmp:'diagnostico',cuts:[1.5,2.5]},
+};
+const NAMES={speed:'Velocidad (m/s)',cadence:'Cadencia (zancadas/s)',GDI:'GDI',KneeFlex_maxExtension:'Flexión de rodilla (°)',nino:'Niño',
+  T3_resina:'Captación de T3 por resina (%)',T4_total:'Tiroxina total (T4)',T3_total:'Triyodotironina total (T3)',TSH_basal:'TSH basal',TSH_dif:'Cambio de TSH tras TRH',diagnostico:'Diagnóstico (1 normal, 2 hiper, 3 hipo)'};
+const SHORT={speed:'Velocidad',cadence:'Cadencia',GDI:'GDI',KneeFlex_maxExtension:'Rodilla',nino:'Niño',
+  T3_resina:'T3 resina',T4_total:'T4',T3_total:'T3',TSH_basal:'TSH',TSH_dif:'ΔTSH',diagnostico:'Diagnóstico'};
 const nm=c=>NAMES[c]||c, sh=c=>SHORT[c]||c;
 const COL=['#2563eb','#f59e0b','#10b981','#8b5cf6','#ef4444','#06b6d4'];
 const TIPOS=['full','tied','diag','spherical'],TN={full:'completa',tied:'compartida',diag:'diagonal',spherical:'esférica'};
@@ -128,7 +136,7 @@ const $=id=>document.getElementById(id);
 const f=(v,d=2)=>Number.isFinite(v)?v.toLocaleString('es-MX',{minimumFractionDigits:d,maximumFractionDigits:d}):'–';
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 
-let DS=null,fileName='marcha_95.csv',sel=[],cmp=-1,ax=[0,1],D=null,K=3,tipo='full',fitR=null,grid=null,step=0,selPt=null,timer=null,animT=null,cuts=null,dataErr='';
+let DS=null,presetKey='95',fileName='marcha_95.csv',sel=[],cmp=-1,ax=[0,1],D=null,K=3,tipo='full',fitR=null,grid=null,step=0,selPt=null,timer=null,animT=null,cuts=null,dataErr='';
 
 function parseCSV(txt){
   const lines=txt.replace(/\r/g,'').split('\n').filter(l=>l.trim()!=='');if(lines.length<2)throw new Error('El archivo necesita encabezado y al menos una fila.');
@@ -143,7 +151,7 @@ function parseCSV(txt){
 }
 function setData(txt,name,preset){
   DS=parseCSV(txt);fileName=name;const c=DS.cols;
-  if(preset){sel=['speed','cadence','KneeFlex_maxExtension'].map(n=>c.findIndex(x=>x.name===n));cmp=c.findIndex(x=>x.name==='GDI')}
+  if(preset){sel=preset.vars.map(n=>c.findIndex(x=>x.name===n));cmp=c.findIndex(x=>x.name===preset.cmp)}
   else{sel=c.map((x,j)=>x.numeric&&!x.isId?j:-1).filter(j=>j>=0);cmp=-1}
   ax=[0,Math.min(1,sel.length-1)];cuts=null;
 }
@@ -256,7 +264,7 @@ function describe(k){const m=fitR.best.P.mu[k];const parts=D.names.map((n,j)=>({
 const STEPS=[
  {t:'Los datos',tag:'Antes del algoritmo',body(){
    const c=DS.cols,opts=c.map((x,j)=>x.numeric?`<label><input type="checkbox" data-v="${j}" ${sel.includes(j)?'checked':''}>${esc(nm(x.name))}</label>`:'').join('');
-   return`<div class="box"><div class="field">Base de datos<select id="preset"><option value="95">Marcha: 95 niños (promedio de ambas piernas)</option><option value="190">Marcha: 190 piernas</option><option value="up">Subir mi propio CSV…</option></select></div>
+   return`<div class="box"><div class="field">Base de datos<select id="preset">${Object.entries(PRESETS).map(([k,v])=>`<option value="${k}">${esc(v.label)}</option>`).join('')}<option value="up">Subir mi propio CSV…</option></select></div>
    <div id="upWrap" style="display:none"><input type="file" id="file" accept=".csv,text/csv"><p class="lbl" style="margin:4px 0 0">CSV con encabezados; separado por comas o punto y coma.</p></div>
    <div class="field" style="margin:10px 0 0"><span>Variables del modelo (D<sub>obs</sub>)</span></div><div class="chk" id="vars">${opts}</div>
    <div class="field">Variable de comparación (no entra al modelo)<select id="cmp"><option value="-1">Ninguna</option>${c.map((x,j)=>sel.includes(j)?'':`<option value="${j}" ${j===cmp?'selected':''}>${esc(nm(x.name))}</option>`).join('')}</select></div>
@@ -308,7 +316,7 @@ const STEPS=[
    const{b}=profileRows(),lab=b.g.map(g=>g.indexOf(Math.max(...g))),Kk=b.P.pi.length,name=sh(D.extName);
    let lv,lvNames,summary='',cutBox='';
    if(D.extNum){
-     const vals=D.ext;if(!cuts){cuts=/gdi/i.test(D.extName)?[70,80,90]:(()=>{const s=[...vals].sort((p,q)=>p-q);return[.25,.5,.75].map(q=>+s[Math.floor(q*(s.length-1))].toFixed(2))})()}
+     const vals=D.ext;if(!cuts){const pr=PRESETS[presetKey];cuts=pr&&pr.cmp===D.extName?[...pr.cuts]:/gdi/i.test(D.extName)?[70,80,90]:(()=>{const s=[...vals].sort((p,q)=>p-q);return[.25,.5,.75].map(q=>+s[Math.floor(q*(s.length-1))].toFixed(2))})()}
      lv=vals.map(v=>cuts.filter(c=>v>=c).length);lvNames=[`< ${f(cuts[0],1)}`,...cuts.slice(1).map((c,i)=>`${f(cuts[i],1)}–${f(c,1)}`),`≥ ${f(cuts[cuts.length-1],1)}`];
      const st=Array.from({length:Kk},(_,k)=>{const v=vals.filter((_,i)=>lab[i]===k),m=v.reduce((a,x)=>a+x,0)/(v.length||1),s=Math.sqrt(v.reduce((a,x)=>a+(x-m)**2,0)/Math.max(v.length-1,1));return{k,n:v.length,m,s}});
      const lo=st.filter(o=>o.n).sort((p,q)=>p.m-q.m);
@@ -363,9 +371,9 @@ function render(){
   if(step===5)startAnim();if(step===5)drawLL();if(step===6)drawBIC();if(step===8)drawStrip();
 }
 function bindStep(){
-  if(step===0){const p=$('preset');p.value=fileName==='marcha_95.csv'?'95':fileName==='marcha_190.csv'?'190':'up';$('upWrap').style.display=p.value==='up'?'':'none';
-    p.onchange=()=>{if(p.value==='up'){$('upWrap').style.display='';return}load(p.value==='95'?CSV95:CSV190,p.value==='95'?'marcha_95.csv':'marcha_190.csv',true)};
-    $('file').onchange=e=>{const fl=e.target.files[0];if(!fl)return;fl.text().then(t=>{try{load(t,fl.name,false)}catch(err){dataErr=err.message;render()}})};
+  if(step===0){const p=$('preset');p.value=presetKey;$('upWrap').style.display=p.value==='up'?'':'none';
+    p.onchange=()=>{if(p.value==='up'){$('upWrap').style.display='';return}loadPreset(p.value)};
+    $('file').onchange=e=>{const fl=e.target.files[0];if(!fl)return;fl.text().then(t=>{try{presetKey='up';load(t,fl.name,null)}catch(err){dataErr=err.message;render()}})};
     $('vars').onchange=()=>{sel=[...document.querySelectorAll('#vars input:checked')].map(x=>+x.dataset.v);if(sel.includes(cmp))cmp=-1;ax=[0,Math.min(1,Math.max(sel.length-1,0))];refresh()};
     $('cmp').onchange=e=>{cmp=+e.target.value;cuts=null;refresh()}}
   if(step===5)$('replay').onclick=startAnim;
@@ -376,6 +384,7 @@ function refit(){selPt=null;fitR=D?fit(K,tipo):null;if(fitR&&!fitR.best){fitR=nu
 function refresh(){prepare();if(!D){render();return}$('sBody').insertAdjacentHTML('beforeend','<p class="lbl">Ajustando modelos…</p>');
   setTimeout(()=>{computeGrid();if(grid.best){K=grid.best.k;tipo=grid.best.t}refit()},20)}
 function load(txt,name,preset){setData(txt,name,preset);selPt=null;refresh()}
+function loadPreset(key){presetKey=key;const pr=PRESETS[key];load(pr.csv,pr.file,pr)}
 
 $('dots').onclick=e=>{const b=e.target.closest('button');if(b){step=+b.dataset.s;render()}};
 $('prev').onclick=()=>{step=Math.max(0,step-1);render()};
@@ -387,7 +396,7 @@ $('ax1').onchange=e=>{ax[1]=+e.target.value;if(ax[0]===ax[1])ax[0]=(ax[1]+1)%D.r
 $('fullCode').innerHTML=hl(FULL);
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(FULL);$('copy').textContent='Copiado'}catch(e){$('copy').textContent='Selecciona y copia a mano'}setTimeout(()=>$('copy').textContent='Copiar código',2000)};
 const ro=new ResizeObserver(()=>{draw();drawLL();drawBIC();drawStrip()});ro.observe(plot);
-load(CSV95,'marcha_95.csv',true);
+loadPreset('95');
 }
 </script>
 </body>

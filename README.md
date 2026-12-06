@@ -8,6 +8,8 @@ Proyecto de Estadística Aplicada III. Ilustramos cómo se usa un **modelo de me
 
 Con datos de la marcha de niños con parálisis cerebral, ¿podemos identificar la severidad de daño derivado de la parálisis cerebral usando **velocidad, cadencia y flexión de rodilla**? Después comparamos esos grupos con el **GDI** (Gait Deviation Index), un puntaje de qué tan alterada está la marcha que **no entra al modelo**.
 
+Como contraste, agregamos un **segundo ejemplo con datos de tiroides** (UCI), donde los grupos sí existen y el diagnóstico es conocido, para mostrar cuándo el método funciona bien y cuándo no.
+
 ## Estructura
 
 ```
@@ -18,7 +20,9 @@ proyecto-gmm-marcha/
 │   ├── README.md          ← origen y descripción de los datos
 │   ├── Fig2a-d.csv        ← archivo original (Kidziński et al., 2020)
 │   ├── marcha_190.csv     ← 190 piernas, solo valores medidos
-│   └── marcha_95.csv      ← 95 niños (promedio de ambas piernas)
+│   ├── marcha_95.csv      ← 95 niños (promedio de ambas piernas)
+│   ├── tiroides.csv       ← 215 pacientes de tiroides (UCI), segundo ejemplo
+│   └── descargar_tiroides.py ← descarga y genera tiroides.csv
 ├── codigo/
 │   └── gmm_em.py          ← EM desde cero + selección por BIC + comparación
 └── pagina/
@@ -35,6 +39,14 @@ cd codigo
 python gmm_em.py ../datos/marcha_95.csv \
     --vars speed cadence KneeFlex_maxExtension \
     --comparar GDI --cortes 70 80 90 --validar
+```
+
+Segundo ejemplo (tiroides):
+
+```bash
+python datos/descargar_tiroides.py   # solo si falta datos/tiroides.csv
+cd codigo
+python gmm_em.py ../datos/tiroides.csv \n    --vars T3_resina T4_total T3_total TSH_basal TSH_dif \n    --comparar diagnostico --cortes 1.5 2.5 --validar
 ```
 
 El script:
@@ -60,6 +72,7 @@ El script:
 Abre `pagina/index.html` en cualquier navegador. Recorre los pasos del algoritmo sobre los datos: en cada paso, la gráfica muestra lo que pasa, aparece el pedazo de código que lo hace y una explicación de cómo interpretarlo.
 
 - Funciona con **cualquier CSV**: en el paso 1, elige "Subir mi propio CSV", marca las variables del modelo y, si quieres, una variable de comparación.
+- En el paso 1 también puedes elegir la base de **tiroides**; ya trae marcadas sus 5 variables y el diagnóstico como comparación (cortes 1.5 y 2.5).
 - El algoritmo de la página es el mismo que el de `codigo/gmm_em.py` (escrito en JavaScript).
 - Si cambias `gmm_em.py` o `plantilla.html`, regenera la página con `python pagina/construir.py`.
 
@@ -81,11 +94,31 @@ Abre `pagina/index.html` en cualquier navegador. Recorre los pasos del algoritmo
 
 Con K = 3 y covarianza compartida existe un máximo local poco frecuente (ℓ = −356.5, BIC 790.5) que solo se alcanza en ~1% de los arranques desde k-medias. Con más arranques podría ganarle a K = 4. Lo reportamos como ejemplo de que el EM converge a máximos locales y de que la elección de K aquí no es contundente.
 
+## Segundo ejemplo: tiroides (215 pacientes)
+
+Mismo procedimiento con los 5 análisis de sangre (ver `datos/README.md`). El diagnóstico (normal, hiper, hipo) **no entra al modelo**; se usa solo para comparar.
+
+| Grupo | π | n | T4 total | T3 total | TSH basal | Cambio de TSH tras TRH | Diagnóstico real |
+|---|---|---|---|---|---|---|---|
+| Normal | 0.71 | 153 | 9.1 | 1.7 | 1.3 | 2.5 | 148 normal, 1 hiper, 4 hipo |
+| Hipertiroidismo | 0.16 | 34 | 17.7 | 4.3 | 1.0 | 0.0 | 34 hiper |
+| Hipotiroidismo (TSH muy alta) | 0.08 | 16 | 2.6 | 0.8 | 18.3 | 11.5 | 16 hipo |
+| Hipotiroidismo (respuesta fuerte a TRH) | 0.05 | 12 | 5.6 | 1.5 | 7.3 | 29.2 | 10 hipo, 2 normal |
+
+- El BIC elige K = 4 con covarianza diagonal (BIC 1178.0). El mejor modelo de un solo grupo queda ~1,615 puntos arriba: **la evidencia de grupos es abrumadora**, al contrario que en la marcha. Entre K = 3, 4 y 5 (diagonal) la diferencia es menor a 5 puntos, así que el número exacto de grupos no es contundente; con K = 3 los hipotiroideos quedan juntos.
+- **ARI = 0.88** contra el diagnóstico (en la marcha fue ≈ 0.06). Si juntamos los dos grupos de hipotiroidismo, 208 de 215 pacientes (97%) caen en el grupo de su diagnóstico.
+- 6 pacientes quedan con asignación incierta (γ máxima < 0.8).
+- Contra `sklearn`: log L −471.4 (sklearn) contra −473.5 (nuestro), con los mismos pesos π. Ambos llegan prácticamente a la misma solución.
+- En la página interactiva el BIC elige K = 5 diagonal (ARI 0.88): usa otra semilla y otro generador de números aleatorios, y esos modelos están a menos de 5 puntos de BIC. Es otro ejemplo de la nota sobre máximos locales.
+
+**Por qué aquí sí funciona y en la marcha no:** los tres diagnósticos se definen justamente por niveles distintos de estas hormonas (hiper: T4 y T3 altas y TSH baja; hipo: T4 baja y TSH alta), así que forman nubes separadas que una mezcla de normales detecta sin ver la etiqueta. En la marcha, la severidad cambia de forma continua y los grupos se traslapan.
+
 ## Limitaciones
 
 - En `marcha_190.csv`, cada par de filas son la pierna izquierda y la derecha de una misma visita, así que no son independientes. Lo inferimos de la estructura del código original y de la similitud entre filas consecutivas (correlación de 0.99 en velocidad y cadencia).
 - La flexión de rodilla es parte del cálculo del GDI, así que parte de la coincidencia entre los grupos y el GDI viene "de fábrica".
 - Son datos del conjunto de prueba de un solo centro clínico.
+- Tiroides: el diagnóstico se hizo con el expediente completo, pero depende en gran parte de estos mismos análisis, así que el ARI alto también tiene algo de "de fábrica". Además, UCI advierte que el orden de los atributos podría estar mezclado (ver `datos/README.md`).
 
 ## Referencias
 
@@ -93,3 +126,4 @@ Con K = 3 y covarianza compartida existe un máximo local poco frecuente (ℓ = 
 - Izenman, A. J. (2008). *Modern Multivariate Statistical Techniques*. Springer. Capítulo 12.
 - Schwartz, M. H. y Rozumalski, A. (2008). The Gait Deviation Index: a new comprehensive index of gait pathology. *Gait & Posture*, 28(3), 351–357.
 - Kass, R. E. y Raftery, A. E. (1995). Bayes factors. *Journal of the American Statistical Association*, 90(430), 773–795.
+- Coomans, D., Broeckaert, M., Jonckheer, M. y Massart, D. L. (1983). Comparison of multivariate discriminant techniques for clinical data – Application to the thyroid functional state. *Methods of Information in Medicine*, 22, 93–101. Datos: UCI Machine Learning Repository, "Thyroid Disease" (new-thyroid).

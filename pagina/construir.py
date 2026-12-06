@@ -15,6 +15,7 @@ datos = raiz / "datos"
 reemplazos = {
     "__CSV95__": json.dumps((datos / "marcha_95.csv").read_text()),
     "__CSV190__": json.dumps((datos / "marcha_190.csv").read_text()),
+    "__CSVTIR__": json.dumps((datos / "tiroides.csv").read_text()),
     "__BLOCKS__": json.dumps(bloques, ensure_ascii=False),
     "__FULL__": json.dumps(codigo, ensure_ascii=False),
 }
