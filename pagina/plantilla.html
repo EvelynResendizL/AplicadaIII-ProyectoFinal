@@ -149,8 +149,8 @@ function parseCSV(txt){
     return{name:h||('col'+(j+1)),numeric,isId,vals:numeric?num:raw.map(v=>miss(v)?null:v)}});
   return{cols,n:rows.length};
 }
-function setData(txt,name,preset){
-  DS=parseCSV(txt);fileName=name;const c=DS.cols;
+function setData(txt,name,preset,key){
+  DS=parseCSV(txt);presetKey=key;fileName=name;const c=DS.cols;  // presetKey cambia solo si el CSV se pudo leer
   if(preset){sel=preset.vars.map(n=>c.findIndex(x=>x.name===n));cmp=c.findIndex(x=>x.name===preset.cmp)}
   else{sel=c.map((x,j)=>x.numeric&&!x.isId?j:-1).filter(j=>j>=0);cmp=-1}
   ax=[0,Math.min(1,sel.length-1)];cuts=null;
@@ -373,7 +373,7 @@ function render(){
 function bindStep(){
   if(step===0){const p=$('preset');p.value=presetKey;$('upWrap').style.display=p.value==='up'?'':'none';
     p.onchange=()=>{if(p.value==='up'){$('upWrap').style.display='';return}loadPreset(p.value)};
-    $('file').onchange=e=>{const fl=e.target.files[0];if(!fl)return;fl.text().then(t=>{try{presetKey='up';load(t,fl.name,null)}catch(err){dataErr=err.message;render()}})};
+    $('file').onchange=e=>{const fl=e.target.files[0];if(!fl)return;fl.text().then(t=>{try{load(t,fl.name,null,'up')}catch(err){dataErr=err.message;render()}})};
     $('vars').onchange=()=>{sel=[...document.querySelectorAll('#vars input:checked')].map(x=>+x.dataset.v);if(sel.includes(cmp))cmp=-1;ax=[0,Math.min(1,Math.max(sel.length-1,0))];refresh()};
     $('cmp').onchange=e=>{cmp=+e.target.value;cuts=null;refresh()}}
   if(step===5)$('replay').onclick=startAnim;
@@ -383,8 +383,8 @@ function bindStep(){
 function refit(){selPt=null;fitR=D?fit(K,tipo):null;if(fitR&&!fitR.best){fitR=null;dataErr=`No se pudo ajustar K = ${K} con Σ ${TN[tipo]}: alguna Σ quedó singular. Prueba otra K o forma.`}render()}
 function refresh(){prepare();if(!D){render();return}$('sBody').insertAdjacentHTML('beforeend','<p class="lbl">Ajustando modelos…</p>');
   setTimeout(()=>{computeGrid();if(grid.best){K=grid.best.k;tipo=grid.best.t}refit()},20)}
-function load(txt,name,preset){setData(txt,name,preset);selPt=null;refresh()}
-function loadPreset(key){presetKey=key;const pr=PRESETS[key];load(pr.csv,pr.file,pr)}
+function load(txt,name,preset,key){setData(txt,name,preset,key);selPt=null;refresh()}
+function loadPreset(key){const pr=PRESETS[key];load(pr.csv,pr.file,pr,key)}
 
 $('dots').onclick=e=>{const b=e.target.closest('button');if(b){step=+b.dataset.s;render()}};
 $('prev').onclick=()=>{step=Math.max(0,step-1);render()};
