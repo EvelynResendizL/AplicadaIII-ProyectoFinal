@@ -101,6 +101,7 @@ tr.best td{background:#eff6ff;font-weight:500}
     </div>
     <div class="fig" id="plotFig"><svg id="plot" role="img" aria-label="Diagrama de dispersión de los datos y los grupos"></svg><div id="plot3d" hidden role="img" aria-label="Diagrama de dispersión en 3D de los datos y los grupos"></div></div>
     <div class="lbl" id="cap" style="padding:6px 4px 0"></div>
+    <div class="note" id="interp" hidden style="margin:12px 0 0;font-size:15px"></div>
   </div>
   <div class="card">
     <div class="pasos"><b>Pasos del proceso</b><span class="lbl" id="pasoN"></span></div>
@@ -392,8 +393,7 @@ const STEPS=[
    const ari=ARI(lab,lv),word=ari<.1?'casi no coinciden':ari<.3?'coinciden poco':ari<.6?'coinciden moderadamente':'coinciden mucho';
    return`<p>${esc(name)} no se usó para formar los grupos: es como corregir un examen que el modelo hizo sin ver las respuestas.</p>${summary}${cutBox}
    <div class="scroll"><table><thead><tr><th>Grupo</th>${lvNames.map(l=>`<th>${esc(l)}</th>`).join('')}</tr></thead><tbody>${tab.map((row,k)=>`<tr><td><span class="sw" style="background:${COL[k]}"></span>${k+1}</td>${row.map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
-   <p>Índice de Rand ajustado (ARI) = <b>${f(ari,3)}</b>: los grupos y los niveles de ${esc(name)} ${word} (0 = como al azar, 1 = coincidencia perfecta). ${D.extNum?`Si algunos grupos tienen ${esc(name)} claramente distinto pero el ARI es bajo, los grupos capturan parte de la variable, pero un mismo grupo contiene varios niveles.`:''}</p>
-   ${ctxActual()&&PRESETS[presetKey].cmp===D.extName?`<div class="note">${ctxActual().resultado}</div>`:''}`},sec:'p7'}
+   <p>Índice de Rand ajustado (ARI) = <b>${f(ari,3)}</b>: los grupos y los niveles de ${esc(name)} ${word} (0 = como al azar, 1 = coincidencia perfecta). ${D.extNum?`Si algunos grupos tienen ${esc(name)} claramente distinto pero el ARI es bajo, los grupos capturan parte de la variable, pero un mismo grupo contiene varios niveles.`:''}</p>`},sec:'p7'}
 ];
 function ARI(a,b){const ka=Math.max(...a)+1,kb=Math.max(...b)+1,T=Array.from({length:ka},()=>Array(kb).fill(0));a.forEach((x,i)=>T[x][b[i]]++);
   const c2=x=>x*(x-1)/2,n=a.length,s=T.flat().reduce((p,v)=>p+c2(v),0),ra=T.reduce((p,row)=>p+c2(row.reduce((q,v)=>q+v,0)),0),cb=Array.from({length:kb},(_,j)=>T.reduce((p,row)=>p+row[j],0)).reduce((p,v)=>p+c2(v),0);
@@ -425,6 +425,8 @@ function render(){
   stopAnim();const s=STEPS[step],ready=D&&fitR&&fitR.best;
   if(step>0&&!ready){step=0}
   $('pasoN').textContent=`Paso ${step+1} de ${STEPS.length} · toca un número para ir a ese paso`;pintarContexto();
+  const ultimo=step===STEPS.length-1,ci=ctxActual(),verInterp=ultimo&&!!ci&&!!D&&PRESETS[presetKey].cmp===D.extName;   // interpretación debajo de la gráfica
+  $('interp').hidden=!verInterp;$('interp').innerHTML=verInterp?ci.resultado:'';
   $('dots').innerHTML=STEPS.map((_,i)=>`<button class="${i===step?'on':i<step?'done':''}" data-s="${i}" aria-label="Paso ${i+1}">${i+1}</button>`).join('');
   $('sTag').textContent=STEPS[step].tag;$('sTitle').textContent=STEPS[step].t;
   try{$('sBody').innerHTML=STEPS[step].body()}catch(e){$('sBody').innerHTML=`<p class="err">${esc(e.message)}</p>`}
