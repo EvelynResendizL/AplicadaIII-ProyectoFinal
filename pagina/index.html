@@ -238,11 +238,12 @@ const nm=c=>NAMES[c]||c, sh=c=>SHORT[c]||c;
 const COL=['#257de0','#f47230','#00b894','#6a4ce2','#ec4647','#008a17'];   // paleta de referencia de la guía de visualización; las 3 primeras validadas para dispersión
 const TIPOS=['full','tied','diag','spherical'],TN={full:'completa',tied:'compartida',diag:'diagonal',spherical:'esférica'};
 const TOL=1e-3,MAXIT=100,REG=1e-6,NINIT=10,SEED=7,L2PI=Math.log(2*Math.PI);
+const MAXN=1000,MAXV=4;   // tope de filas que ajusta el navegador y de variables que se marcan solas en un CSV propio
 const $=id=>document.getElementById(id);
 const f=(v,d=2)=>Number.isFinite(v)?v.toLocaleString('es-MX',{minimumFractionDigits:d,maximumFractionDigits:d}):'–';
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 
-let DS=null,presetKey='95',fileName='marcha_95.csv',sel=[],cmp=-1,ax=[0,1],az=2,vista=2,D=null,K=3,tipo='full',fitR=null,grid=null,step=0,selPt=null,timer=null,animT=null,cuts=null,dataErr='';
+let recorteV=0,DS=null,presetKey='95',fileName='marcha_95.csv',sel=[],cmp=-1,ax=[0,1],az=2,vista=2,D=null,K=3,tipo='full',fitR=null,grid=null,step=0,selPt=null,timer=null,animT=null,cuts=null,dataErr='';
 
 function parseCSV(txt){
   const lines=txt.replace(/\r/g,'').split('\n').filter(l=>l.trim()!=='');if(lines.length<2)throw new Error('El archivo necesita encabezado y al menos una fila.');
@@ -261,7 +262,7 @@ function setData(txt,name,preset,key){
   DS=parseCSV(txt);presetKey=key;fileName=name;const c=DS.cols;  // presetKey cambia solo si el CSV se pudo leer
   if(preset){sel=preset.vars.map(n=>c.findIndex(x=>x.name===n));cmp=c.findIndex(x=>x.name===preset.cmp)}
   else{   // CSV propio: al modelo van las mediciones continuas; un código o texto con 2 a 10 niveles se propone como comparación
-    sel=c.map((x,j)=>x.numeric&&!x.isId&&!x.disc?j:-1).filter(j=>j>=0);
+    const cont=c.map((x,j)=>x.numeric&&!x.isId&&!x.disc?j:-1).filter(j=>j>=0);sel=cont.slice(0,MAXV);recorteV=cont.length-sel.length;
     const cat=c.map((x,j)=>(x.disc||!x.numeric)&&x.niveles>=2&&x.niveles<=10?j:-1).filter(j=>j>=0);cmp=cat.length?cat[cat.length-1]:-1}
   ax=[0,Math.min(1,sel.length-1)];az=2;cuts=null;
   if(preset&&preset.ejes){const e=preset.ejes.map(n=>preset.vars.indexOf(n));ax=[e[0],e[1]];az=e[2]}   // índices dentro de las variables del modelo
@@ -272,10 +273,12 @@ function prepare(){
   const c=DS.cols,keep=[];
   for(let i=0;i<DS.n;i++){if(sel.every(j=>Number.isFinite(c[j].vals[i]))&&(cmp<0||(c[cmp].numeric?Number.isFinite(c[cmp].vals[i]):c[cmp].vals[i]!==null)))keep.push(i)}
   if(keep.length<10){dataErr='Quedan muy pocas filas completas (menos de 10).';return}
+  const completas=keep.length;
+  if(completas>MAXN){const R=rng(SEED),a=keep.slice();for(let i=0;i<MAXN;i++){const j=i+Math.floor(R()*(a.length-i));[a[i],a[j]]=[a[j],a[i]]}keep.length=0;keep.push(...a.slice(0,MAXN).sort((p,q)=>p-q))}   // muestra aleatoria fija: el EM en el navegador se traba con miles de filas
   const X=keep.map(i=>sel.map(j=>c[j].vals[i])),n=X.length,r=sel.length;
   const mean=sel.map((_,j)=>X.reduce((a,x)=>a+x[j],0)/n),sd=sel.map((_,j)=>Math.sqrt(X.reduce((a,x)=>a+(x[j]-mean[j])**2,0)/n));
   const bad=sd.findIndex(s=>!(s>0));if(bad>=0){dataErr=`La variable ${nm(c[sel[bad]].name)} es constante.`;return}
-  D={keep,X,n,r,mean,sd,Z:X.map(x=>x.map((v,j)=>(v-mean[j])/sd[j])),names:sel.map(j=>c[j].name),dropped:DS.n-n,
+  D={keep,X,n,r,mean,sd,Z:X.map(x=>x.map((v,j)=>(v-mean[j])/sd[j])),names:sel.map(j=>c[j].name),dropped:DS.n-completas,completas,muestra:completas>n,
      ext:cmp>=0?keep.map(i=>c[cmp].vals[i]):null,extNum:cmp>=0&&c[cmp].numeric,extDisc:cmp>=0&&c[cmp].disc,extName:cmp>=0?c[cmp].name:null};
 }
 
@@ -426,11 +429,13 @@ function datosHTML(){if(!DS)return'';const c=DS.cols;
   <div class="chk" id="vars">${c.map((x,j)=>x.numeric?`<label><input type="checkbox" data-v="${j}" ${sel.includes(j)?'checked':''}>${esc(nm(x.name))}</label>`:'').join('')}</div>
   <div class="field">Variable de comparación<select id="cmp"><option value="-1">Ninguna</option>${c.map((x,j)=>sel.includes(j)?'':`<option value="${j}" ${j===cmp?'selected':''}>${esc(nm(x.name))}</option>`).join('')}</select><span class="lbl" style="font-weight:400">No entra al modelo; sirve para revisar los grupos al final.</span></div>
   ${sel.filter(j=>c[j]&&c[j].disc).map(j=>`<p class="note">${esc(nm(c[j].name))} solo toma ${c[j].niveles} valores enteros distintos: parece un código o una categoría, no una medición. La mezcla de normales supone variables continuas; es mejor usarla como variable de comparación.</p>`).join('')}
+  ${recorteV>0&&presetKey==='up'?`<p class="note">Se marcaron las primeras ${MAXV} variables continuas; hay ${recorteV} más. Puedes marcarlas, pero con muchas variables el ajuste tarda más.</p>`:''}
+  ${D&&D.muestra?`<p class="note">La base tiene ${D.completas.toLocaleString('es-MX')} filas completas. Para que la página no se trabe, el modelo usa una muestra aleatoria (siempre la misma) de ${MAXN.toLocaleString('es-MX')} filas. Para usar la base completa corre <code>codigo/gmm_em.py</code>.</p>`:''}
   ${dataErr?`<p class="err">${esc(dataErr)}</p>`:''}`}
 function bindDatos(){if(!DS)return;const p=$('preset');p.value=subiendo?'up':presetKey;
   p.onchange=()=>{if(p.value==='up'){subiendo=true;$('upWrap').hidden=false;return}subiendo=false;loadPreset(p.value)};
   $('file').onchange=e=>{const fl=e.target.files[0];if(!fl)return;fl.text().then(t=>{try{subiendo=false;load(t,fl.name,null,'up')}catch(err){subiendo=true;dataErr=err.message;render()}})};
-  $('vars').onchange=()=>{sel=[...document.querySelectorAll('#vars input:checked')].map(x=>+x.dataset.v);if(sel.includes(cmp))cmp=-1;ax=[0,Math.min(1,Math.max(sel.length-1,0))];refresh()};
+  $('vars').onchange=()=>{recorteV=0;sel=[...document.querySelectorAll('#vars input:checked')].map(x=>+x.dataset.v);if(sel.includes(cmp))cmp=-1;ax=[0,Math.min(1,Math.max(sel.length-1,0))];refresh()};
   $('cmp').onchange=e=>{cmp=+e.target.value;cuts=null;refresh()}}
 // Niveles de la variable de comparación: por cortes si es continua, por valor si es un código o texto
 function niveles(){if(!D||!D.ext)return null;const pr=PRESETS[presetKey],cutsPr=pr&&pr.cmp===D.extName?pr.cuts:null,porCortes=D.extNum&&(!D.extDisc||!!cutsPr);
