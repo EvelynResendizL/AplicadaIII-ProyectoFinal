@@ -235,6 +235,10 @@ const NAMES={speed:'Velocidad (m/s)',cadence:'Cadencia (zancadas/s)',GDI:'GDI',K
 const SHORT={speed:'Velocidad',cadence:'Cadencia',GDI:'GDI',KneeFlex_maxExtension:'Rodilla',nino:'Niño',
   T3_resina:'T3 resina',T4_total:'T4',T3_total:'T3',TSH_basal:'TSH',TSH_dif:'ΔTSH',diagnostico:'Diagnóstico'};
 const nm=c=>NAMES[c]||c, sh=c=>SHORT[c]||c;
+// Colores de los niveles de la variable de comparación: distintos de los de los grupos, para no confundir un nivel con un grupo
+const EXTC=['#374151','#eab308','#db2777','#06b6d4','#84cc16','#a16207','#c026d3','#9ca3af','#7c2d12','#0e7490'];
+let porExt=true;   // en el paso 9, los puntos se pintan por la variable de comparación
+const extCol=()=>{if(step!==8||!porExt||!D||!D.ext||!fitR)return null;const n=niveles();return n?{c:n.lv.map(l=>EXTC[l%EXTC.length]),n}:null};
 const COL=['#257de0','#f47230','#00b894','#6a4ce2','#ec4647','#008a17'];   // paleta de referencia de la guía de visualización; las 3 primeras validadas para dispersión
 const TIPOS=['full','tied','diag','spherical'],TN={full:'completa',tied:'compartida',diag:'diagonal',spherical:'esférica'};
 const TOL=1e-3,MAXIT=100,REG=1e-6,NINIT=10,SEED=7,L2PI=Math.log(2*Math.PI);
@@ -362,13 +366,14 @@ function draw(){
   if(v.P)v.P.mu.forEach((m,k)=>{const S=v.P.S[k],A=S[a][a],B=S[a][c],C=S[c][c],tr=A+C,dt=A*C-B*B,q=Math.sqrt(Math.max(tr*tr/4-dt,0)),l1=tr/2+q,l2=Math.max(tr/2-q,1e-9),ang=Math.abs(B)>1e-12?Math.atan2(l1-A,B):(A>=C?0:Math.PI/2),u=[Math.cos(ang),Math.sin(ang)],w=[-u[1],u[0]];let d='';
     for(let i=0;i<=72;i++){const t=i/72*2*Math.PI,p=2*Math.cos(t)*Math.sqrt(l1),s=2*Math.sin(t)*Math.sqrt(l2);d+=(i?'L':'M')+X(m[a]+p*u[0]+s*w[0]).toFixed(1)+','+Y(m[c]+p*u[1]+s*w[1]).toFixed(1)}
     o+=`<path d="${d}Z" fill="${COL[k]}" fill-opacity=".07" stroke="${COL[k]}" stroke-width="2"/>`});
+  const ec=extCol();
   Z.forEach((p,i)=>{let fill='#b6bcc6',st='#fff',sw=1,r=4.8;
-    if(v.mode==='lab')fill=COL[v.lab[i]];else if(v.mode==='soft')fill=mix(v.G[i]);else if(v.mode==='hard'){const g=v.G[i],mx=Math.max(...g);fill=COL[g.indexOf(mx)];if(mx<.8){st='#111827';sw=2}}
+    if(ec)fill=ec.c[i];else if(v.mode==='lab')fill=COL[v.lab[i]];else if(v.mode==='soft')fill=mix(v.G[i]);else if(v.mode==='hard'){const g=v.G[i],mx=Math.max(...g);fill=COL[g.indexOf(mx)];if(mx<.8){st='#111827';sw=2}}
     if(selPt===i){r=8;st='#111827';sw=2.5}
     o+=`<circle data-i="${i}" cx="${X(p[a]).toFixed(1)}" cy="${Y(p[c]).toFixed(1)}" r="${r}" fill="${fill}" stroke="${st}" stroke-width="${sw}" style="cursor:pointer"/>`});
   if(v.P)v.P.mu.forEach((m,k)=>{const x=X(m[a]),y=Y(m[c]);o+=`<path d="M${x-9},${y}H${x+9}M${x},${y-9}V${y+9}" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M${x-9},${y}H${x+9}M${x},${y-9}V${y+9}" stroke="${COL[k]}" stroke-width="3.5" stroke-linecap="round"/>`});
   plot.innerHTML=o;
-  $('cap').textContent=`${D.n} observaciones. Cada punto es una fila de la base; toca uno para ver sus datos.`+(v.P?' Las elipses encierran ≈86% de cada normal (2σ) y la cruz es su centro μₖ.':'')+(D.r>2&&v.P?` El modelo usa ${D.r} variables; aquí ves la proyección en dos de ellas.`:'')+(step>=7?' Borde negro: asignación incierta (γ máxima < 0.8).':'');
+  $('cap').textContent=`${D.n} observaciones. Cada punto es una fila de la base; toca uno para ver sus datos.`+(v.P?' Las elipses encierran ≈86% de cada normal (2σ) y la cruz es su centro μₖ.':'')+(D.r>2&&v.P?` El modelo usa ${D.r} variables; aquí ves la proyección en dos de ellas.`:'')+(ec?` Color del punto: ${sh(D.extName)}; elipses y cruces: grupos del modelo.`:step>=7?' Borde negro: asignación incierta (γ máxima < 0.8).':'');
 }
 // --- Vista 3D: Plotly se descarga solo la primera vez que se elige 3D; la vista 2D no depende de internet ---
 const PLOTLY_URL='https://cdn.plot.ly/plotly-2.35.2.min.js';let plotlyListo=null;
@@ -386,12 +391,12 @@ function draw3d(){
     cargarPlotly().then(draw).catch(()=>{div.innerHTML='<p class="err" style="padding:16px">No se pudo cargar la vista 3D: necesita conexión a internet. La vista 2D sí funciona sin conexión.</p>'});return}
   const v=view(),E=ejes3(),aU=(r,q)=>v.z?q:q*D.sd[E[r]]+D.mean[E[r]],sfx=v.z?' (estandarizada)':'';
   const P3=[0,1,2].map(r=>D.Z.map(p=>aU(r,p[E[r]]))),todos=D.Z.map((_,i)=>i);
-  const color=i=>v.mode==='lab'?COL[v.lab[i]]:v.mode==='soft'?mix(v.G[i]):v.mode==='hard'?COL[v.G[i].indexOf(Math.max(...v.G[i]))]:'#b6bcc6';
+  const ec=extCol(),color=i=>ec?ec.c[i]:v.mode==='lab'?COL[v.lab[i]]:v.mode==='soft'?mix(v.G[i]):v.mode==='hard'?COL[v.G[i].indexOf(Math.max(...v.G[i]))]:'#b6bcc6';
   const txt=i=>`Fila ${D.keep[i]+1}<br>`+D.names.map((n,j)=>`${esc(sh(n))}: ${f(D.X[i][j],2)}`).join('<br>')+(v.G&&v.mode!=='lab'?'<br>γ máx = '+f(Math.max(...v.G[i]),2):'');
   const puntos=(idx,marker)=>({type:'scatter3d',mode:'markers',x:idx.map(i=>P3[0][i]),y:idx.map(i=>P3[1][i]),z:idx.map(i=>P3[2][i]),
     customdata:idx,text:idx.map(txt),hoverinfo:'text',showlegend:false,marker});
   const tr=[puntos(todos,{size:4.5,color:todos.map(color),line:{color:'#ffffff',width:1}})];
-  if(v.mode==='hard')tr.push(puntos(todos.filter(i=>Math.max(...v.G[i])<.8),{size:9,color:'#111827',symbol:'circle-open'}));   // asignación incierta
+  if(v.mode==='hard'&&!ec)tr.push(puntos(todos.filter(i=>Math.max(...v.G[i])<.8),{size:9,color:'#111827',symbol:'circle-open'}));   // asignación incierta
   if(v.P)v.P.mu.forEach((m,k)=>{const e=elipsoide(m,v.P.S[k],E,aU);if(e)tr.push({type:'mesh3d',...e,alphahull:0,color:COL[k],opacity:.13,hoverinfo:'skip',showlegend:false});
     tr.push({type:'scatter3d',mode:'markers',x:[aU(0,m[E[0]])],y:[aU(1,m[E[1]])],z:[aU(2,m[E[2]])],showlegend:false,hoverinfo:'text',text:[`Centro μ del grupo ${k+1}`],
       marker:{size:7,color:COL[k],symbol:'cross',line:{color:'#ffffff',width:1}}})});
@@ -464,10 +469,12 @@ function leyendaHTML(){if(!D)return'';const v=view(),o=[],pt=(fill,st='#fff',sw=
   if(v.mode==='gray')o.push(`<span>${pt('#b6bcc6')}Observación sin grupo</span>`);
   if(v.mode==='lab')o.push(`<span>${pt(COL[0])}Color: grupo inicial de k-medias</span>`);
   if(v.mode==='soft')o.push(`<span><svg width="14" height="14" aria-hidden="true"><defs><linearGradient id="lgm"><stop offset="0" stop-color="${COL[0]}"/><stop offset="1" stop-color="${COL[1]}"/></linearGradient></defs><circle cx="7" cy="7" r="5" fill="url(#lgm)"/></svg>Color mezclado: probabilidad de cada grupo (γ)</span>`);
-  if(v.mode==='hard')o.push(`<span>${pt(COL[0])}Color: grupo asignado</span>`,`<span>${pt(COL[0],'#111827',2)}Borde negro: asignación incierta</span>`);
+  const ec=extCol();
+  if(ec)o.push(`<span>Color del punto: <span style="font-weight:600">${esc(sh(D.extName))}</span></span>`,...ec.n.lvNames.map((l,i)=>`<span>${pt(EXTC[i%EXTC.length])}${esc(l)}</span>`));
+  else if(v.mode==='hard')o.push(`<span>${pt(COL[0])}Color: grupo asignado</span>`,`<span>${pt(COL[0],'#111827',2)}Borde negro: asignación incierta</span>`);
   if(v.P)o.push(`<span><svg width="14" height="14" aria-hidden="true"><path d="M2,7H12M7,2V12" stroke="#374151" stroke-width="2.5" stroke-linecap="round"/></svg>Cruz: centro μₖ</span>`,`<span><svg width="18" height="12" aria-hidden="true"><ellipse cx="9" cy="6" rx="7.5" ry="4.5" fill="none" stroke="#374151" stroke-width="1.6"/></svg>Elipse: forma Σₖ de cada normal</span>`);
   const nk=v.mode!=='gray'&&v.P?v.P.mu.length:0;
-  return`<b>Cómo leer la gráfica</b>${o.join('')}${nk?`<span>Grupos${Array.from({length:nk},(_,k)=>`<span class="sw" style="background:${COL[k]};margin:0 2px 0 6px"></span>${k+1}`).join('')}</span>`:''}`}
+  return`<b>Cómo leer la gráfica</b>${o.join('')}${nk?`<span>${ec?'Elipses (grupos del modelo)':'Grupos'}${Array.from({length:nk},(_,k)=>`<span class="sw" style="background:${COL[k]};margin:0 2px 0 6px"></span>${k+1}`).join('')}</span>`:''}`}
 const STEPS=[
  {t:'Los datos',tag:'Antes del algoritmo',body(){
    const vista=D?`<div class="scroll"><table><thead><tr><th>Fila</th>${D.names.map(n=>`<th>${esc(sh(n))}</th>`).join('')}${D.ext?`<th>${esc(sh(D.extName))} *</th>`:''}</tr></thead><tbody>${D.X.slice(0,5).map((x,i)=>`<tr><td>${D.keep[i]+1}</td>${x.map(v=>`<td>${f(v,2)}</td>`).join('')}${D.ext?`<td>${D.extNum?f(D.ext[i],D.extDisc?0:1):esc(D.ext[i])}</td>`:''}</tr>`).join('')}</tbody></table></div>
@@ -539,7 +546,7 @@ const STEPS=[
    ${tuCtx}
    ${!igual(act,bb)&&!igual(act,cc)?`<p class="note">Estás viendo K = ${K} con Σ ${TN[tipo]} (BIC ${f(g[tipo][K],1)}), que no es ninguno de los dos.</p>`:''}
    <details class="plegable"><summary>¿Qué es el codo?</summary>
-   <p>Es el K a partir del cual un grupo más ya no baja el BIC en al menos ${UMBRAL} puntos. En la gráfica es donde la curva deja de subir y se aplana. Según Kass y Raftery (1995), una diferencia de BIC de 2 a 6 es evidencia positiva, de 6 a 10 fuerte y de más de 10 muy fuerte. Después revisamos que ese número de grupos sea consistente con lo que se sabe del problema.</p></details>
+   <p>Es el K a partir del cual un grupo más ya no baja el BIC en al menos ${UMBRAL} puntos. En la gráfica es donde la curva deja de bajar y se aplana. Según Kass y Raftery (1995), una diferencia de BIC de 2 a 6 es evidencia positiva, de 6 a 10 fuerte y de más de 10 muy fuerte. Después revisamos que ese número de grupos sea consistente con lo que se sabe del problema.</p></details>
    <details class="plegable aviso"><summary>¿Por qué el menor BIC no siempre da el número de grupos?</summary>
    <p><b>A. Estimar una densidad no es lo mismo que descubrir grupos.</b> El BIC mide qué tan bien aproxima la mezcla la densidad continua de los datos, penalizando por el número de parámetros. Si los datos de un solo grupo físico o clínico son asimétricos o tienen colas largas, el BIC agrega pequeñas componentes normales solo para “moldear” esas colas, y concluye erróneamente que hay más grupos.</p>
    <p><b>B. La forma de Σ compensa con más grupos.</b> El número de componentes K y las matrices Σₖ están acopladas. Si se fuerza una covarianza restrictiva (esférica o diagonal) sobre datos con correlaciones fuertes, el BIC compensa esa rigidez eligiendo un K más grande: arma una nube alargada encadenando varias normales. Las cuatro formas de Σ se explican en el paso 5.</p>
@@ -568,8 +575,10 @@ const STEPS=[
    }
    const tab=Array.from({length:Kk},(_,k)=>lvNames.map((_,l)=>lab.filter((x,i)=>x===k&&lv[i]===l).length));
    const ari=ARI(lab,lv),word=ari<.1?'casi no coinciden':ari<.3?'coinciden poco':ari<.6?'coinciden moderadamente':'coinciden mucho';
-   return`<p>${esc(name)} no se usó para formar los grupos: es como corregir un examen que el modelo hizo sin ver las respuestas.</p>${summary}${cutBox}
-   <div class="scroll"><table><thead><tr><th>Grupo</th>${lvNames.map(l=>`<th>${esc(l)}</th>`).join('')}</tr></thead><tbody>${tab.map((row,k)=>`<tr><td><span class="sw" style="background:${COL[k]}"></span>${k+1}</td>${row.map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+   const tog=`<div class="field" style="margin-bottom:6px">Color de los puntos en la gráfica</div><div class="seg" id="porExt" style="margin:0 0 6px"><button data-e="1" aria-pressed="${porExt}">${esc(name)}</button><button data-e="0" aria-pressed="${!porExt}">Grupos del modelo</button></div>
+   <p class="lbl" style="margin:0 0 14px">${porExt?`Cada punto tiene el color de su nivel de ${esc(name)} y las elipses son los grupos que encontró el modelo. Si los grupos funcionan, cada elipse encierra puntos de un solo color.`:'Cada punto tiene el color del grupo que le asignó el modelo.'}</p>`;
+   return`<p>${esc(name)} no se usó para formar los grupos: es como corregir un examen que el modelo hizo sin ver las respuestas.</p>${tog}${summary}${cutBox}
+   <div class="scroll"><table><thead><tr><th>Grupo</th>${lvNames.map((l,i)=>`<th>${porExt?`<span class="sw" style="background:${EXTC[i%EXTC.length]}"></span>`:''}${esc(l)}</th>`).join('')}</tr></thead><tbody>${tab.map((row,k)=>`<tr><td><span class="sw" style="background:${COL[k]}"></span>${k+1}</td>${row.map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
    <p>Índice de Rand ajustado (ARI) = <b>${f(ari,3)}</b>: los grupos y los niveles de ${esc(name)} ${word} (0 = como al azar, 1 = coincidencia perfecta). ${porCortes?`Si algunos grupos tienen ${esc(name)} claramente distinto pero el ARI es bajo, los grupos capturan parte de la variable, pero un mismo grupo contiene varios niveles.`:''}</p>`},sec:'p7'}
 ];
 function ARI(a,b){const ka=Math.max(...a)+1,kb=Math.max(...b)+1,T=Array.from({length:ka},()=>Array(kb).fill(0));a.forEach((x,i)=>T[x][b[i]]++);
@@ -580,13 +589,13 @@ function drawLL(){const s=$('llc');if(!s||!fitR)return;const W=s.clientWidth,H=s
   const lo=Math.min(...fitR.best.tr.ll),hi=Math.max(...fitR.best.tr.ll),rg=hi-lo||1,N=fitR.best.tr.ll.length,X=i=>8+i/Math.max(N-1,1)*(W-16),Y=v=>H-10-(v-lo)/rg*(H-26);
   s.innerHTML=`<text x="8" y="11" font-size="12" fill="#6b7280">ℓ en cada iteración</text><path d="${h.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+','+Y(v).toFixed(1)).join('')}" fill="none" stroke="#2563eb" stroke-width="2.5"/>${h.map((v,i)=>`<circle cx="${X(i)}" cy="${Y(v)}" r="2.5" fill="#2563eb"/>`).join('')}`}
 function drawBIC(){const s=$('bicc');if(!s||!grid)return;const W=s.clientWidth,H=s.clientHeight;if(!W)return;const all=TIPOS.flatMap(t=>grid[t].filter(Number.isFinite));const lo=Math.min(...all),hi=Math.max(...all),rg=hi-lo||1;
-  const pl=52,X=k=>pl+(k-1)/5*(W-pl-14),Y=v=>12+(v-lo)/rg*(H-60);const TC={full:'#257de0',tied:'#00b894',diag:'#f47230',spherical:'#6a4ce2'};let o='';
+  const pl=52,X=k=>pl+(k-1)/5*(W-pl-14),Y=v=>16+(hi-v)/rg*(H-78);const TC={full:'#257de0',tied:'#00b894',diag:'#f47230',spherical:'#6a4ce2'};let o='';
   ticks(lo,hi,4).forEach(t=>{o+=`<line x1="${pl}" x2="${W-14}" y1="${Y(t)}" y2="${Y(t)}" stroke="#eef0f3"/><text x="${pl-6}" y="${Y(t)+4}" font-size="11" text-anchor="end" fill="#6b7280">${f(t,0)}</text>`});
   for(let k=1;k<=6;k++)o+=`<text x="${X(k)}" y="${H-32}" font-size="12" text-anchor="middle" fill="#6b7280">${k}</text>`;
-  o+=`<text x="${(pl+W)/2}" y="${H-18}" font-size="12" text-anchor="middle" fill="#1f2937">K (BIC: más arriba es mejor)</text>`;
+  o+=`<text x="${(pl+W)/2}" y="${H-18}" font-size="12" text-anchor="middle" fill="#1f2937">K (BIC: más abajo es mejor)</text>`;
   TIPOS.forEach((t,ti)=>{const pts=grid[t].map((v,k)=>[k,v]).filter(([k,v])=>k>=1&&Number.isFinite(v));o+=`<path d="${pts.map(([k,v],i)=>(i?'L':'M')+X(k)+','+Y(v)).join('')}" fill="none" stroke="${TC[t]}" stroke-width="2"/>`;
     pts.forEach(([k,v])=>{const isB=grid.best.k===k&&grid.best.t===t,cur=K===k&&tipo===t;o+=`<circle data-k="${k}" data-t="${t}" cx="${X(k)}" cy="${Y(v)}" r="${isB?7:cur?6:4.5}" fill="${isB?TC[t]:'#fff'}" stroke="${cur?'#111827':TC[t]}" stroke-width="${cur?2.5:2}" style="cursor:pointer"/>`});
-    const c=grid.codo;if(c&&c.t===t){const x=X(c.k),y=Y(c.b);o+=`<circle cx="${x}" cy="${y}" r="12" fill="none" stroke="#111827" stroke-width="1.5" stroke-dasharray="3 2.5" pointer-events="none"/><text x="${x+16}" y="${y>30?y-12:y+20}" font-size="12" font-weight="700" fill="#111827">codo</text>`}
+    const c=grid.codo;if(c&&c.t===t){const x=X(c.k),y=Y(c.b);o+=`<circle cx="${x}" cy="${y}" r="12" fill="none" stroke="#111827" stroke-width="1.5" stroke-dasharray="3 2.5" pointer-events="none"/><text x="${x}" y="${y-20}" font-size="12" font-weight="700" text-anchor="middle" fill="#111827" stroke="#fff" stroke-width="4" paint-order="stroke">codo</text>`}
     o+=`<rect x="${pl+ti*Math.min(110,(W-pl)/4)}" y="${H-10}" width="10" height="3" fill="${TC[t]}"/><text x="${pl+ti*Math.min(110,(W-pl)/4)+14}" y="${H-5}" font-size="11.5" fill="#374151">${TN[t]}</text>`});
   s.innerHTML=o;}
 function drawStrip(){const s=$('strip');if(!s||!D||!D.extNum)return;const W=s.clientWidth,H=s.clientHeight;if(!W)return;const b=fitR.best,lab=b.g.map(g=>g.indexOf(Math.max(...g))),v=D.ext,lo=Math.min(...v),hi=Math.max(...v),Kk=b.P.pi.length;
@@ -624,6 +633,7 @@ function bindStep(){
   if(step===6&&$('ctxK')){$('ctxK').onchange=e=>{ctxK=+e.target.value;render()};$('ctxNota').onchange=e=>{ctxNota=e.target.value.trim();render()}}
   if(step===6)document.querySelectorAll('[data-mk]').forEach(b=>b.onclick=()=>{K=+b.dataset.mk;tipo=b.dataset.mt;refit()});
   if(step===6){const s=$('bicc');if(s)s.onclick=e=>{const c=e.target.closest('circle[data-k]');if(!c)return;K=+c.dataset.k;tipo=c.dataset.t;refit()}}
+  if(step===8&&$('porExt'))$('porExt').onclick=e=>{const b=e.target.closest('button');if(!b)return;porExt=b.dataset.e==='1';render()};
   if(step===8&&$('cuts'))$('cuts').onchange=e=>{const v=e.target.value.split(',').map(x=>Number(x.trim())).filter(Number.isFinite).sort((p,q)=>p-q);if(!v.length){$('cutErr').textContent='Escribe al menos un número.';return}cuts=v;render()};
 }
 function refit(){selPt=null;fitR=D?fit(K,tipo):null;if(fitR&&!fitR.best){fitR=null;dataErr=`No se pudo ajustar K = ${K} con Σ ${TN[tipo]}: alguna Σ quedó singular. Prueba otra K o forma.`}render()}
