@@ -122,14 +122,16 @@ python datos/descargar_tiroides.py   # solo si falta datos/tiroides.csv
 cd codigo
 python gmm_em.py ../datos/tiroides.csv \
     --vars T3_resina T4_total T3_total TSH_basal TSH_dif \
-    --comparar diagnostico --cortes 1.5 2.5 --validar
+    --comparar diagnostico --cortes 1.5 2.5 --kmax 3 --validar
 ```
+
+Con `--kmax 3` el script busca solo hasta K = 3, que es el codo del BIC (ver [¿Cuántos grupos?](#cuántos-grupos-el-codo-frente-al-menor-bic)). Sin esa opción elige el menor BIC, K = 4.
 
 El script:
 
 1. Estandariza las variables.
 2. Ajusta el GMM con EM para K = 1, …, 6 y las cuatro formas de covarianza (completa, compartida, diagonal y esférica), con 10 arranques cada uno.
-3. Elige el modelo con menor BIC.
+3. Elige el modelo con menor BIC entre K = 1, …, `--kmax`.
 4. Imprime los perfiles de cada grupo, las observaciones con asignación incierta y la comparación con la variable externa: promedios, tabla cruzada e índice de Rand ajustado (ARI).
 5. Con `--validar`, compara contra `sklearn.mixture.GaussianMixture`.
 
@@ -145,11 +147,19 @@ El script:
 
 ## La página interactiva
 
-Abre `pagina/index.html` en cualquier navegador. Recorre los pasos del algoritmo sobre los datos: en cada paso, la gráfica muestra lo que pasa, aparece el pedazo de código que lo hace y una explicación de cómo interpretarlo.
+Abre `pagina/index.html` en cualquier navegador. Es una lección guiada por los 9 pasos del algoritmo:
+
+- **Arriba**, un mapa del proceso con tres fases (Preparar, Algoritmo EM e Interpretar); se puede saltar a cualquier paso.
+- **Cada paso** empieza con "La idea" (una frase sencilla) y "Fíjate en la gráfica" (qué mirar), sigue con la explicación y deja el código plegado.
+- **Debajo de la gráfica**, una leyenda que cambia en cada paso y un glosario de símbolos (π, μ, Σ, γ, ℓ, BIC, ARI).
+
+Otros detalles:
 
 - Funciona con **cualquier CSV**: en el paso 1, elige "Subir mi propio CSV", marca las variables del modelo y, si quieres, una variable de comparación.
 - En el paso 1 también puedes elegir la base de **tiroides**; ya trae marcadas sus 5 variables y el diagnóstico como comparación (cortes 1.5 y 2.5).
 - Con el botón **2D / 3D** puedes ver los datos y los elipsoides de cada normal en tres variables a la vez (se gira arrastrando). La vista 3D usa la librería Plotly, que se descarga al elegirla, así que necesita internet; la 2D funciona sin conexión.
+- En el paso 7 la página **empieza con el codo del BIC**, no con el menor BIC: el K a partir del cual un grupo más ya no baja el BIC en al menos 10 puntos. La gráfica marca los dos y explica por qué pueden no coincidir: una "escalera" muestra cuánto baja el BIC con cada grupo extra, y dos tarjetas comparan el modelo de solo el BIC con el de BIC + contexto clínico, con un botón para ver cada uno en la gráfica. En la marcha se mantiene el menor BIC (K = 4), porque ahí no se forma un codo. Las explicaciones largas (qué es el codo, por qué el menor BIC no siempre sirve) están en secciones plegables, y en el paso 5 hay una explicación con dibujos de las cuatro formas de Σ.
+- Al subir un CSV propio, las columnas con pocos valores enteros (códigos como 1, 2, 3) no entran al modelo: se proponen como variable de comparación y se comparan por nivel, sin cortes.
 - El algoritmo de la página es el mismo que el de `codigo/gmm_em.py` (escrito en JavaScript).
 - Si cambias `gmm_em.py` o `plantilla.html`, regenera la página con `python pagina/construir.py`.
 
@@ -179,27 +189,37 @@ Mismo procedimiento con los 5 análisis de sangre (ver la sección [Datos](#dato
 |---|---|---|---|---|---|---|---|
 | Normal | 0.71 | 153 | 9.1 | 1.7 | 1.3 | 2.5 | 148 normal, 1 hiper, 4 hipo |
 | Hipertiroidismo | 0.16 | 34 | 17.7 | 4.3 | 1.0 | 0.0 | 34 hiper |
-| Hipotiroidismo (TSH muy alta) | 0.08 | 16 | 2.6 | 0.8 | 18.3 | 11.5 | 16 hipo |
-| Hipotiroidismo (respuesta fuerte a TRH) | 0.05 | 12 | 5.6 | 1.5 | 7.3 | 29.2 | 10 hipo, 2 normal |
+| Hipotiroidismo | 0.13 | 28 | 3.8 | 1.1 | 13.9 | 18.9 | 26 hipo, 2 normal |
 
-- El BIC elige K = 4 con covarianza diagonal (BIC 1178.0). El mejor modelo de un solo grupo queda ~1,615 puntos arriba: **la evidencia de grupos es abrumadora**, al contrario que en la marcha. Entre K = 3, 4 y 5 (diagonal) la diferencia es menor a 5 puntos, así que el número exacto de grupos no es contundente; con K = 3 los hipotiroideos quedan juntos.
-- **ARI = 0.88** contra el diagnóstico (en la marcha fue ≈ 0.06). Si juntamos los dos grupos de hipotiroidismo, 208 de 215 pacientes (97%) caen en el grupo de su diagnóstico.
-- 6 pacientes quedan con asignación incierta (γ máxima < 0.8).
-- Contra `sklearn`: log L −471.4 (sklearn) contra −473.5 (nuestro), con los mismos pesos π. Ambos llegan prácticamente a la misma solución.
-- En la página interactiva el BIC elige K = 5 diagonal (ARI 0.88): usa otra semilla y otro generador de números aleatorios, y esos modelos están a menos de 5 puntos de BIC. Es otro ejemplo de la nota sobre máximos locales.
+- Usamos el **codo del BIC: K = 3 con covarianza diagonal** (BIC 1182.6). Coincide con los tres diagnósticos clínicos. El mejor modelo de un solo grupo queda ~1,600 puntos arriba: **la evidencia de grupos es abrumadora**, al contrario que en la marcha.
+- **ARI = 0.89** contra el diagnóstico (en la marcha fue ≈ 0.06): 208 de 215 pacientes (97%) caen en el grupo de su diagnóstico.
+- 5 pacientes quedan con asignación incierta (γ máxima < 0.8).
+- Contra `sklearn`: la misma solución (log L −505.38 y los mismos pesos π).
+- La página interactiva llega al mismo modelo (K = 3 diagonal, ARI 0.89).
+
+### ¿Cuántos grupos? El codo frente al menor BIC
+
+El menor BIC está en K = 4 (script) o K = 5 (página), pero esos modelos mejoran al de K = 3 por menos de 10 puntos (4.6 con K = 4). Según Kass y Raftery (1995), una diferencia de 2 a 6 es evidencia positiva, de 6 a 10 fuerte y de más de 10 muy fuerte: aquí no llega ni a fuerte. Lo único que hacen es **partir a los pacientes con hipotiroidismo**: en dos grupos con K = 4 (uno con la TSH basal muy alta y otro con una respuesta fuerte a la TRH) y en tres con K = 5. Los grupos de normales y de hipertiroidismo no cambian. Eso no tiene sentido clínico: el diagnóstico es el mismo y no son tipos distintos de pacientes. Por eso usamos el codo, que además es consistente con la clasificación clínica en tres estados.
+
+Que el menor BIC pida grupos de más no es un error del algoritmo; tiene dos causas conocidas:
+
+- **A. Estimar una densidad no es lo mismo que descubrir grupos.** El BIC mide qué tan bien aproxima la mezcla la densidad continua de los datos, penalizando por el número de parámetros. Si los datos de un solo grupo físico o clínico son asimétricos o tienen colas largas, el BIC agrega pequeñas componentes normales solo para "moldear" esas colas, y concluye erróneamente que hay más grupos (Biernacki, Celeux y Govaert, 2000; Baudry et al., 2010).
+- **B. La forma de Σ compensa con más grupos.** El número de componentes K y las matrices Σₖ están acopladas. Si se fuerza una covarianza restrictiva (esférica o diagonal) sobre datos con correlaciones fuertes, el BIC compensa esa rigidez eligiendo un K más grande: arma una nube alargada encadenando varias normales.
+
+En el hipotiroidismo pasan las dos cosas. La TSH basal tiene una cola larga (va de 1.2 a 56.4, con asimetría de 2.0) y, dentro de ese grupo, la T4 y la TSH están correlacionadas (r ≈ −0.56), algo que una Σ diagonal no puede representar.
 
 ## ¿Por qué falla en la marcha y funciona en la tiroides?
 
 | | Marcha (95 niños) | Tiroides (215 pacientes) |
 |---|---|---|
-| Ventaja del mejor modelo sobre un solo grupo (BIC) | menos de 3 puntos: evidencia débil | ~1,615 puntos: evidencia abrumadora |
-| ARI contra la variable externa | ≈ 0.06 (GDI) | 0.88 (diagnóstico) |
+| Ventaja del mejor modelo sobre un solo grupo (BIC) | menos de 3 puntos: poca evidencia | ~1,600 puntos: evidencia abrumadora |
+| ARI contra la variable externa | ≈ 0.06 (GDI) | 0.89 (diagnóstico) |
 | Cómo se ven los datos | una nube principal con colas; los grupos se traslapan | nubes separadas, una por diagnóstico |
 | ¿La variable externa se define con las variables del modelo? | solo en parte: el GDI usa muchos otros ángulos | en gran parte: el diagnóstico se basa sobre todo en estas hormonas |
 
 **Marcha.** En este caso el modelo no recupera la severidad (ARI ≈ 0.06), y tiene sentido en el contexto clínico particular. Primero, el GDI también depende de los ángulos de la pelvis, la cadera, la rodilla y el tobillo a lo largo de todo el ciclo de la marcha. Segundo, la parálisis cerebral se manifiesta de formas distintas: un niño puede caminar lento, otro con la rodilla flexionada y otro con alteraciones en el tobillo o la cadera, y todos pueden tener el mismo GDI. De lo anterior, pareciera que los grupos del modelo más bien describen patrones de marcha, mas no reproducen los niveles de severidad.
 
-**Tiroides.** Aquí el modelo sí recupera el diagnóstico (ARI = 0.88), y también tiene sentido clínico. El hipertiroidismo y el hipotiroidismo mueven las hormonas en direcciones opuestas (T4 y T3 altas con TSH baja, o T4 baja con TSH alta), así que cada diagnóstico ocupa su propia región del espacio y una mezcla de normales la encuentra sin ver la etiqueta. El modelo incluso separa a los pacientes con hipotiroidismo en dos grupos (TSH muy alta, o respuesta fuerte a la TRH): son variantes del mismo diagnóstico, no errores. Como el diagnóstico se basa en gran parte en estas mismas mediciones, parte de la coincidencia viene "de fábrica" (ver Limitaciones).
+**Tiroides.** Aquí el modelo sí recupera el diagnóstico (ARI = 0.89 con K = 3), y también tiene sentido clínico. El hipertiroidismo y el hipotiroidismo mueven las hormonas en direcciones opuestas (T4 y T3 altas con TSH baja, o T4 baja con TSH alta), así que cada diagnóstico ocupa su propia región del espacio y una mezcla de normales la encuentra sin ver la etiqueta. Si se usa el menor BIC en lugar del codo, el modelo separa a los pacientes con hipotiroidismo en dos grupos, que no corresponden a diagnósticos distintos (ver [¿Cuántos grupos?](#cuántos-grupos-el-codo-frente-al-menor-bic)). Como el diagnóstico se basa en gran parte en estas mismas mediciones, parte de la coincidencia viene "de fábrica" (ver Limitaciones).
 
 **En resumen:** el GMM recupera una clasificación cuando esa clasificación corresponde a regiones separadas en las variables que usa el modelo. Si la variable externa depende de información que el modelo no ve, o si una misma categoría se manifiesta de formas distintas, los grupos describen otra cosa (aquí, patrones de marcha) y no la variable que queríamos reproducir.
 
@@ -216,4 +236,6 @@ Mismo procedimiento con los 5 análisis de sangre (ver la sección [Datos](#dato
 - Izenman, A. J. (2008). *Modern Multivariate Statistical Techniques*. Springer. Capítulo 12.
 - Schwartz, M. H. y Rozumalski, A. (2008). The Gait Deviation Index: a new comprehensive index of gait pathology. *Gait & Posture*, 28(3), 351–357.
 - Kass, R. E. y Raftery, A. E. (1995). Bayes factors. *Journal of the American Statistical Association*, 90(430), 773–795.
+- Biernacki, C., Celeux, G. y Govaert, G. (2000). Assessing a mixture model for clustering with the integrated completed likelihood. *IEEE Transactions on Pattern Analysis and Machine Intelligence*, 22(7), 719–725.
+- Baudry, J.-P., Raftery, A. E., Celeux, G., Lo, K. y Gottardo, R. (2010). Combining mixture components for clustering. *Journal of Computational and Graphical Statistics*, 19(2), 332–353.
 - Coomans, D., Broeckaert, M., Jonckheer, M. y Massart, D. L. (1983). Comparison of multivariate discriminant techniques for clinical data – Application to the thyroid functional state. *Methods of Information in Medicine*, 22, 93–101. Datos: UCI Machine Learning Repository, "Thyroid Disease" (new-thyroid).
