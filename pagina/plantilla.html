@@ -243,7 +243,7 @@ const $=id=>document.getElementById(id);
 const f=(v,d=2)=>Number.isFinite(v)?v.toLocaleString('es-MX',{minimumFractionDigits:d,maximumFractionDigits:d}):'–';
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 
-let recorteV=0,DS=null,presetKey='95',fileName='marcha_95.csv',sel=[],cmp=-1,ax=[0,1],az=2,vista=2,D=null,K=3,tipo='full',fitR=null,grid=null,step=0,selPt=null,timer=null,animT=null,cuts=null,dataErr='';
+let ctxK=0,ctxNota='',recorteV=0,DS=null,presetKey='95',fileName='marcha_95.csv',sel=[],cmp=-1,ax=[0,1],az=2,vista=2,D=null,K=3,tipo='full',fitR=null,grid=null,step=0,selPt=null,timer=null,animT=null,cuts=null,dataErr='';
 
 function parseCSV(txt){
   const lines=txt.replace(/\r/g,'').split('\n').filter(l=>l.trim()!=='');if(lines.length<2)throw new Error('El archivo necesita encabezado y al menos una fila.');
@@ -328,6 +328,8 @@ function computeGrid(){grid={};let best=null;for(const t of TIPOS){grid[t]=[];fo
   // Codo: se agregan grupos mientras el siguiente K baje el mejor BIC en al menos UMBRAL puntos
   const env=[];for(let k=1;k<=6;k++){const t=TIPOS.filter(t=>Number.isFinite(grid[t][k])).sort((p,q)=>grid[p][k]-grid[q][k])[0];env[k]=t?{b:grid[t][k],k,t}:null}
   let c=env[1]||best;while(c&&env[c.k+1]&&c.b-env[c.k+1].b>=UMBRAL)c=env[c.k+1];grid.codo=c;grid.env=env}
+// Nota de contexto: en un CSV propio el usuario anota la K que sugiere su problema; no cambia el modelo elegido
+const notaCtx=()=>ctxK&&!(presetIntacto()&&ctxActual())?`<p class="note"><b>Nota de contexto:</b> según el contexto del problema, K = ${ctxK}${ctxNota?` (${esc(ctxNota)})`:''}. ${ctxK===K?'Es el modelo que estás viendo.':`Estás viendo K = ${K}.`}</p>`:'';
 const modeloSugerido=()=>{const pr=PRESETS[presetKey];return pr&&pr.criterio==='bic'?grid.best:grid.codo};
 
 const plot=$('plot');
@@ -516,19 +518,25 @@ const STEPS=[
      <div class="k">K = ${m.k} <small>Σ ${TN[m.t]} · BIC ${f(m.b,1)}</small></div>${pills(gr,dup)}<p>${txt}</p>
      <button data-mk="${m.k}" data-mt="${m.t}" ${ve?'disabled':''}>${ve?'En la gráfica ahora':'Ver en la gráfica'}</button></div>`};
    const duelo=igual(bb,cc)?`<div class="rival elegido"><h3>El menor BIC y el codo coinciden<span class="badge">✓ Elegido</span></h3><div class="k">K = ${cc.k} <small>Σ ${TN[cc.t]} · BIC ${f(cc.b,1)}</small></div><p>No hay conflicto entre los dos criterios. Aun así, revisa que ${cc.k===1?'no tener grupos':`tener ${cc.k} grupos`} tenga sentido en tu problema.</p></div>`
-     :`<div class="duelo">${rival('Solo el BIC (el menor)',bb,du?du.bic.grupos:gen(bb.k),du?du.bic.dup||[]:[],du?du.bic.txt:'El modelo que mejor aproxima la densidad de los datos.')}
+     :`<div class="duelo">${rival(ci?'Solo el BIC (el menor)':'El menor BIC',bb,du?du.bic.grupos:gen(bb.k),du?du.bic.dup||[]:[],du?du.bic.txt:'El modelo que mejor aproxima la densidad de los datos.')}
        <div class="vs" aria-hidden="true">vs</div>
-       ${rival('BIC + contexto (el codo)',cc,du?du.codo.grupos:gen(cc.k),[],du?du.codo.txt:'El último grupo que todavía baja el BIC en 10 puntos o más.')}</div>`;
-   const decision=du?du.decision(bb,cc,f(diff,1)):igual(bb,cc)?'':`<b>Empezamos con el codo, K = ${cc.k}.</b> Revisa que ${cc.k===1?'no tener grupos':`tener ${cc.k} grupos`} tenga sentido en tu problema; si la literatura sugiere otro número, elige ese modelo.`;
+       ${rival(ci?'BIC + contexto (el codo)':'El codo',cc,du?du.codo.grupos:gen(cc.k),[],du?du.codo.txt:'El último grupo que todavía baja el BIC en 10 puntos o más.')}</div>`;
+   const decision=du?du.decision(bb,cc,f(diff,1)):igual(bb,cc)?'':`<b>Empezamos con el codo, K = ${cc.k}.</b> Revisa que ${cc.k===1?'no tener grupos':`tener ${cc.k} grupos`} tenga sentido en tu problema; si la literatura o el contexto sugieren otro número, anótalo en el punto 3.`;
+   const ck=ctxK&&g.env[ctxK],tuCtx=ci?'':`<h3 class="sub"><i>3</i>¿Y el contexto de tu problema?</h3>
+   <p>La página solo conoce el contexto de las bases que preparamos (marcha y tiroides). Si la literatura o lo que sabes de tu problema sugieren un número de grupos, anótalo aquí: queda como nota y no cambia el modelo elegido.</p>
+   <div class="field">K según el contexto<select id="ctxK"><option value="0">Sin anotar</option>${[1,2,3,4,5,6].map(k=>`<option value="${k}" ${k===ctxK?'selected':''}>K = ${k}</option>`).join('')}</select></div>
+   <div class="field">¿De dónde sale? (opcional)<input type="text" id="ctxNota" value="${esc(ctxNota)}" placeholder="p. ej., tres niveles de riesgo en la literatura"></div>
+   ${ck?`${notaCtx()}<p>${ctxK===cc.k?`Coincide con el codo (K = ${cc.k}).`:`El codo sugiere K = ${cc.k}; tu contexto, K = ${ctxK}. Con el BIC, el mejor modelo con K = ${ctxK} es Σ ${TN[ck.t]} (BIC ${f(ck.b,1)}).`}</p><button data-mk="${ctxK}" data-mt="${ck.t}" ${ctxK===K&&ck.t===tipo?'disabled':''} style="width:100%;margin:0 0 16px">${ctxK===K&&ck.t===tipo?'En la gráfica ahora':`Ver K = ${ctxK} en la gráfica`}</button>`:''}`;
    return`<p>Ajustamos K = 1 a 6 con las cuatro formas de Σ y comparamos con el BIC, que premia el ajuste y castiga el número de parámetros (más bajo es mejor).</p>
    <div class="fig" style="min-height:220px"><svg id="bicc" role="img" aria-label="BIC por número de grupos y forma de covarianza"></svg></div>
    <p class="lbl" style="margin:4px 0 16px">Punto relleno: menor BIC. Anillo punteado: el codo. Toca cualquier punto para usar ese modelo.</p>
    <h3 class="sub"><i>1</i>¿Vale la pena un grupo más?</h3>
    <p>Cuánto baja el mejor BIC al pasar de K a K + 1. Para que un grupo más valga la pena pedimos que baje al menos ${UMBRAL} puntos, que es evidencia <b>muy fuerte</b> según Kass y Raftery (1995).</p>
    ${escalera}
-   <h3 class="sub"><i>2</i>¿Solo el BIC, o el BIC con el contexto?</h3>
+   <h3 class="sub"><i>2</i>${ci?'¿Solo el BIC, o el BIC con el contexto?':'¿El menor BIC o el codo?'}</h3>
    ${duelo}
    ${decision?`<div class="decision">${decision}</div>`:''}
+   ${tuCtx}
    ${!igual(act,bb)&&!igual(act,cc)?`<p class="note">Estás viendo K = ${K} con Σ ${TN[tipo]} (BIC ${f(g[tipo][K],1)}), que no es ninguno de los dos.</p>`:''}
    <details class="plegable"><summary>¿Qué es el codo?</summary>
    <p>Es el K a partir del cual un grupo más ya no baja el BIC en al menos ${UMBRAL} puntos. En la gráfica es donde la curva deja de subir y se aplana. Según Kass y Raftery (1995), una diferencia de BIC de 2 a 6 es evidencia positiva, de 6 a 10 fuerte y de más de 10 muy fuerte. Después revisamos que ese número de grupos sea consistente con lo que se sabe del problema.</p></details>
@@ -540,7 +548,7 @@ const STEPS=[
  {t:'Resultados e interpretación',tag:'Después del algoritmo',body(){const{b,cnt}=profileRows(),unc=b.g.filter(g=>Math.max(...g)<.8).length;
    const rows=b.P.mu.map((m,k)=>`<tr><td><span class="sw" style="background:${COL[k]}"></span>${k+1}</td><td>${f(b.P.pi[k]*100,0)}%</td><td>${cnt[k]}</td>${m.map((z,j)=>`<td>${f(z*D.sd[j]+D.mean[j],2)}</td>`).join('')}</tr>`).join('');
    const ord=b.P.pi.map((p,k)=>k).sort((p,q)=>b.P.pi[q]-b.P.pi[p]);
-   return`<p>Cada observación se asigna al grupo con su γ más alta (asignación dura). Los centros se regresan a unidades originales:</p>
+   return`${notaCtx()}<p>Cada observación se asigna al grupo con su γ más alta (asignación dura). Los centros se regresan a unidades originales:</p>
    <div class="scroll"><table><thead><tr><th>Grupo</th><th>π</th><th>n</th>${D.names.map(n=>`<th>${esc(sh(n))}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
    <p><b>Cómo leerlo.</b> ${ord.map(k=>`El <span style="color:${COL[k]};font-weight:700">grupo ${k+1}</span> (${f(b.P.pi[k]*100,0)}%) tiene ${describe(k)}.`).join(' ')}</p>
    <p>π es la proporción estimada de la población en cada grupo; μₖ es su perfil típico; Σₖ dice qué tan disperso es y cómo se relacionan sus variables. ${unc} de ${D.n} observaciones (${f(unc/D.n*100,0)}%) tienen asignación incierta (γ máxima < 0.8): son casos frontera entre grupos, y es lo que k-medias no puede decir.</p>
@@ -613,6 +621,7 @@ function render(){
 }
 function bindStep(){
   if(step===5)$('replay').onclick=startAnim;
+  if(step===6&&$('ctxK')){$('ctxK').onchange=e=>{ctxK=+e.target.value;render()};$('ctxNota').onchange=e=>{ctxNota=e.target.value.trim();render()}}
   if(step===6)document.querySelectorAll('[data-mk]').forEach(b=>b.onclick=()=>{K=+b.dataset.mk;tipo=b.dataset.mt;refit()});
   if(step===6){const s=$('bicc');if(s)s.onclick=e=>{const c=e.target.closest('circle[data-k]');if(!c)return;K=+c.dataset.k;tipo=c.dataset.t;refit()}}
   if(step===8&&$('cuts'))$('cuts').onchange=e=>{const v=e.target.value.split(',').map(x=>Number(x.trim())).filter(Number.isFinite).sort((p,q)=>p-q);if(!v.length){$('cutErr').textContent='Escribe al menos un número.';return}cuts=v;render()};
@@ -620,7 +629,7 @@ function bindStep(){
 function refit(){selPt=null;fitR=D?fit(K,tipo):null;if(fitR&&!fitR.best){fitR=null;dataErr=`No se pudo ajustar K = ${K} con Σ ${TN[tipo]}: alguna Σ quedó singular. Prueba otra K o forma.`}render()}
 function refresh(){prepare();if(!D){render();return}$('sBody').insertAdjacentHTML('beforeend','<p class="lbl">Ajustando modelos…</p>');
   setTimeout(()=>{computeGrid();const m=modeloSugerido();if(m){K=m.k;tipo=m.t}refit()},20)}
-function load(txt,name,preset,key){setData(txt,name,preset,key);selPt=null;refresh()}
+function load(txt,name,preset,key){setData(txt,name,preset,key);selPt=null;ctxK=0;ctxNota='';refresh()}
 function loadPreset(key){const pr=PRESETS[key];load(pr.csv,pr.file,pr,key)}
 
 $('dots').onclick=e=>{const b=e.target.closest('button');if(b){step=+b.dataset.s;render()}};
