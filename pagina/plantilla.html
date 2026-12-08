@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Clustering con EM</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400&display=swap">
 <style>
 /* Lección guiada: un mapa del proceso arriba, la gráfica a la izquierda y la explicación del paso a la derecha.
    Cada paso abre con la idea en una frase y con qué mirar en la gráfica; los detalles quedan plegados. */
@@ -136,6 +136,25 @@ tr.best td{background:var(--acc-soft);font-weight:500}
 .full{padding-top:22px;padding-bottom:40px}
 .full summary{cursor:pointer;font-weight:700;font-size:18px;min-height:44px;display:flex;align-items:center}
 .full .top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:10px 0;flex-wrap:wrap}
+
+/* Estilo editorial: blanco y negro, títulos con serifa (Fraunces) y resaltador amarillo; líneas en lugar de tarjetas */
+:root{--bg:#fff;--card:#fff;--ink:#111;--ink2:#2b2b2b;--muted:#737373;--line:#e5e5e5;--acc:#111;--acc-soft:#fafafa;--acc-line:#e5e5e5;--ok:#fff;--ok-line:#e5e5e5;--warn:#fffbe6}
+header h1{font-family:Fraunces,Georgia,serif;font-weight:800;font-size:clamp(38px,5.4vw,64px);letter-spacing:-.02em;line-height:1.02}
+#sTitle,.sub,.ctxbox summary{font-family:Fraunces,Georgia,serif}
+.card,.fase{border:none;border-top:2px solid #111;border-radius:0;padding-left:0;padding-right:0}
+.chartcard{padding-right:8px}
+.mapa{border-bottom:1px solid var(--line);padding-bottom:14px}
+.chips button{border:1px solid #111;border-radius:999px}.chips button.on{background:#111;color:#fff}.chips button.on i{color:#111}
+.chips button.done i{background:#fde047;color:#111}
+.idea{background:none;border:none;border-left:6px solid #fde047;border-radius:0;padding:4px 0 4px 14px;font-size:18px}
+.idea small{color:#111}
+.mira{background:none;border:none;border-left:6px solid #111;border-radius:0;padding:4px 0 4px 14px;color:var(--ink2)}.mira small{color:#111}
+.tag{color:#111}
+.ctxbox{border-left:none}
+.sub i{background:#111}.clave{background:#fde047;color:#111}
+.rival.elegido{border-color:#111;background:#fefce8}.badge{background:#111}
+.decision{border-color:#111;background:#fefce8}
+#next{background:#111;border-color:#111}
 </style>
 </head>
 <body>
@@ -207,7 +226,7 @@ const CSV95=__CSV95__, CSV190=__CSV190__, CSVTIR=__CSVTIR__, BLOCKS=__BLOCKS__, 
 const PRESETS={
  '95':{csv:CSV95,file:'marcha_95.csv',label:'Marcha: 95 niños (promedio de ambas piernas)',vars:['speed','cadence','KneeFlex_maxExtension'],cmp:'GDI',cuts:[70,80,90],ctx:'marcha',criterio:'bic'},
  '190':{csv:CSV190,file:'marcha_190.csv',label:'Marcha: 190 piernas',vars:['speed','cadence','KneeFlex_maxExtension'],cmp:'GDI',cuts:[70,80,90],ctx:'marcha',criterio:'bic'},
- 'tir':{csv:CSVTIR,file:'tiroides.csv',label:'Tiroides: 215 pacientes (UCI)',vars:['T3_resina','T4_total','T3_total','TSH_basal','TSH_dif'],cmp:'diagnostico',cuts:[1.5,2.5],ejes:['T4_total','T3_total','TSH_basal'],ctx:'tiroides'},
+ 'tir':{csv:CSVTIR,file:'tiroides.csv',label:'Tiroides: 215 pacientes (UCI)',vars:['T3_resina','T4_total','T3_total','TSH_basal','TSH_dif'],cmp:'diagnostico',etiquetas:{1:'Normal',2:'Hipertiroidismo',3:'Hipotiroidismo'},ejes:['T4_total','T3_total','TSH_basal'],ctx:'tiroides'},
 };
 // Contexto clínico de cada base (paso 1) y por qué el modelo recupera o no la variable externa (último paso).
 const CONTEXTO={
@@ -228,8 +247,10 @@ const CONTEXTO={
 };
 const presetIntacto=()=>{const pr=PRESETS[presetKey];if(!pr||!DS||cmp<0)return false;const n=sel.map(j=>DS.cols[j].name);return n.length===pr.vars.length&&pr.vars.every(v=>n.includes(v))&&DS.cols[cmp].name===pr.cmp};
 const ctxActual=()=>{const pr=PRESETS[presetKey];return pr&&pr.ctx?CONTEXTO[pr.ctx]:null};
-function pintarContexto(){const c=ctxActual(),el=$('ctx'),k=c?c.titulo:'';if(el.dataset.k===k)return;   // solo se redibuja al cambiar de base
-  el.dataset.k=k;$('ctxWrap').hidden=!c;el.innerHTML=c?`<details open><summary>${c.titulo}</summary>${c.datos}</details>`:''}
+let ctxPaso=-1;   // el contexto se abre en el paso 1 y se pliega en los demás, para que la gráfica quede a la vista
+function pintarContexto(){const c=ctxActual(),el=$('ctx'),k=c?c.titulo:'';
+  if(el.dataset.k!==k){el.dataset.k=k;$('ctxWrap').hidden=!c;el.innerHTML=c?`<details><summary>${c.titulo}</summary>${c.datos}</details>`:'';ctxPaso=-1}   // solo se redibuja al cambiar de base
+  const d=el.querySelector('details');if(d&&ctxPaso!==step){ctxPaso=step;d.open=step===0}}
 const NAMES={speed:'Velocidad (m/s)',cadence:'Cadencia (zancadas/s)',GDI:'GDI',KneeFlex_maxExtension:'Flexión de rodilla (°)',nino:'Niño',
   T3_resina:'Captación de T3 por resina (%)',T4_total:'Tiroxina total (T4)',T3_total:'Triyodotironina total (T3)',TSH_basal:'TSH basal',TSH_dif:'Cambio de TSH tras TRH',diagnostico:'Diagnóstico (1 normal, 2 hiper, 3 hipo)'};
 const SHORT={speed:'Velocidad',cadence:'Cadencia',GDI:'GDI',KneeFlex_maxExtension:'Rodilla',nino:'Niño',
@@ -373,7 +394,7 @@ function draw(){
     o+=`<circle data-i="${i}" cx="${X(p[a]).toFixed(1)}" cy="${Y(p[c]).toFixed(1)}" r="${r}" fill="${fill}" stroke="${st}" stroke-width="${sw}" style="cursor:pointer"/>`});
   if(v.P)v.P.mu.forEach((m,k)=>{const x=X(m[a]),y=Y(m[c]);o+=`<path d="M${x-9},${y}H${x+9}M${x},${y-9}V${y+9}" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M${x-9},${y}H${x+9}M${x},${y-9}V${y+9}" stroke="${COL[k]}" stroke-width="3.5" stroke-linecap="round"/>`});
   plot.innerHTML=o;
-  $('cap').textContent=`${D.n} observaciones. Cada punto es una fila de la base; toca uno para ver sus datos.`+(v.P?' Las elipses encierran ≈86% de cada normal (2σ) y la cruz es su centro μₖ.':'')+(D.r>2&&v.P?` El modelo usa ${D.r} variables; aquí ves la proyección en dos de ellas.`:'')+(ec?` Color del punto: ${sh(D.extName)}; elipses y cruces: grupos del modelo.`:step>=7?' Borde negro: asignación incierta (γ máxima < 0.8).':'');
+  $('cap').textContent=`${D.n} observaciones · toca una para ver sus datos.`+(D.r>2&&v.P?` El modelo usa ${D.r} variables; aquí ves dos.`:'')+(ec?` Color del punto: ${sh(D.extName)}; elipses y cruces: grupos del modelo.`:step>=7?' Borde negro: asignación incierta (γ máxima < 0.8).':'');
 }
 // --- Vista 3D: Plotly se descarga solo la primera vez que se elige 3D; la vista 2D no depende de internet ---
 const PLOTLY_URL='https://cdn.plot.ly/plotly-2.35.2.min.js';let plotlyListo=null;
@@ -411,9 +432,9 @@ function draw3d(){
 plot.addEventListener('click',e=>{const c=e.target.closest('circle[data-i]');if(!c)return;selPt=+c.dataset.i;draw();showPick()});
 function showPick(){
   const el=$('pick');if(!D){el.style.display='none';return}el.style.display='';
-  if(selPt===null||selPt>=D.n){el.textContent='Toca un punto de la gráfica para ver sus datos y sus probabilidades.';return}
+  if(selPt===null||selPt>=D.n){el.style.display='none';return}
   const i=selPt,v=view();let h=`<b>Fila ${D.keep[i]+1}</b>: `+D.names.map((nmx,j)=>`${esc(sh(nmx))} ${f(D.X[i][j],2)}`).join(' · ');
-  if(D.ext)h+=`<br>${esc(sh(D.extName))} (no entra al modelo): ${D.extNum?f(D.ext[i],1):esc(D.ext[i])}`;
+  if(D.ext)h+=`<br>${esc(sh(D.extName))} (no entra al modelo): ${extTxt(D.ext[i])}`;
   if(v.z)h+=`<br>Estandarizado: (${D.Z[i].map(z=>f(z,2)).join(', ')})`;
   if(v.mode==='lab')h+=`<br>k-medias lo puso en el grupo ${v.lab[i]+1}`;
   if(v.mode==='soft'||v.mode==='hard'){const g=v.G[i];h+='<br>γ = '+g.map((x,k)=>`<span style="color:${COL[k]};font-weight:700">G${k+1}: ${f(x,2)}</span>`).join(' · ');const mx=Math.max(...g);if(v.mode==='hard')h+=`<br>Va al grupo ${g.indexOf(mx)+1}${mx<.8?' (asignación incierta)':''}`}
@@ -448,7 +469,10 @@ function bindDatos(){if(!DS)return;const p=$('preset');p.value=subiendo?'up':pre
 function niveles(){if(!D||!D.ext)return null;const pr=PRESETS[presetKey],cutsPr=pr&&pr.cmp===D.extName?pr.cuts:null,porCortes=D.extNum&&(!D.extDisc||!!cutsPr);
   if(porCortes){const vals=D.ext;if(!cuts){cuts=cutsPr?[...cutsPr]:/gdi/i.test(D.extName)?[70,80,90]:(()=>{const s=[...vals].sort((p,q)=>p-q);return[...new Set([.25,.5,.75].map(q=>+s[Math.floor(q*(s.length-1))].toFixed(2)))]})()}
     return{porCortes,lv:vals.map(v=>cuts.filter(c=>v>=c).length),lvNames:[`< ${f(cuts[0],1)}`,...cuts.slice(1).map((c,i)=>`${f(cuts[i],1)}–${f(c,1)}`),`≥ ${f(cuts[cuts.length-1],1)}`]}}
-  const lvNames=[...new Set(D.ext)].sort((p,q)=>D.extNum?p-q:String(p).localeCompare(String(q),'es'));return{porCortes,lv:D.ext.map(v=>lvNames.indexOf(v)),lvNames}}
+  const u=[...new Set(D.ext)].sort((p,q)=>D.extNum?p-q:String(p).localeCompare(String(q),'es'));return{porCortes,lv:D.ext.map(v=>u.indexOf(v)),lvNames:u.map(extNombre)}}
+// Nombre de un valor de la variable de comparación: un código (1, 2, 3) se muestra con su etiqueta si la base predefinida la trae
+const extTxt=v=>D.extNum&&!D.extDisc?f(v,1):esc(extNombre(v));
+const extNombre=v=>{const pr=PRESETS[presetKey],e=pr&&pr.cmp===(D&&D.extName)&&pr.etiquetas;return e&&e[v]!==undefined?e[v]:String(v)};
 const etiquetas=()=>fitR.best.g.map(g=>g.indexOf(Math.max(...g)));
 // Guía de cada paso: la idea en una frase y qué mirar en la gráfica
 const GUIA=[
@@ -460,7 +484,7 @@ const GUIA=[
  {idea:'Repetimos los pasos E y M hasta que el modelo deja de mejorar.',mira:'Mira la animación: las elipses se acomodan mientras la curva de ℓ sube y se aplana.'},
  {idea:'Probamos de 1 a 6 grupos y cuatro formas de elipse. El BIC y su codo nos dicen cuántos grupos tiene sentido usar.',mira:'Usa los botones <b>Ver en la gráfica</b> para comparar el modelo del menor BIC con el del codo: fíjate en cuántos grupos salen y si tienen sentido.'},
  {idea:'Cada punto se asigna al grupo con mayor probabilidad y describimos el perfil típico de cada grupo.',mira:'Los puntos con borde negro tienen asignación incierta: están en la frontera entre grupos.'},
- {idea:'Revisamos si los grupos coinciden con una variable que el modelo <b>nunca vio</b>, como corregir un examen con las respuestas.',mira:'Compara los colores de la gráfica con la tabla cruzada de la derecha.'}];
+ {idea:'Revisamos si los grupos coinciden con una variable que el modelo <b>nunca vio</b>, como corregir un examen con las respuestas.',mira:'Si los grupos funcionan, cada elipse encierra puntos de un solo color.'}];
 const FASES=[{n:'Preparar',s:[0]},{n:'Algoritmo EM',s:[1,2,3,4,5],ciclo:true},{n:'Interpretar',s:[6,7,8]}];
 const CORTO=['Datos','Inicio','Datos completos','Paso E','Paso M','Iterar','Elegir K','Resultados','Comparar'];
 function mapaHTML(ready){return FASES.map(fa=>`<div class="fase"><h2>${fa.n}</h2><div class="chips">${fa.s.map(i=>`<button class="${i===step?'on':i<step?'done':''}" data-s="${i}" ${i===step?'aria-current="step"':''} ${i>0&&!ready?'disabled':''}><i>${i+1}</i>${CORTO[i]}${i===6?'<b class="clave">clave</b>':''}</button>`).join('')}</div>
@@ -472,12 +496,12 @@ function leyendaHTML(){if(!D)return'';const v=view(),o=[],pt=(fill,st='#fff',sw=
   const ec=extCol();
   if(ec)o.push(`<span>Color del punto: <span style="font-weight:600">${esc(sh(D.extName))}</span></span>`,...ec.n.lvNames.map((l,i)=>`<span>${pt(EXTC[i%EXTC.length])}${esc(l)}</span>`));
   else if(v.mode==='hard')o.push(`<span>${pt(COL[0])}Color: grupo asignado</span>`,`<span>${pt(COL[0],'#111827',2)}Borde negro: asignación incierta</span>`);
-  if(v.P)o.push(`<span><svg width="14" height="14" aria-hidden="true"><path d="M2,7H12M7,2V12" stroke="#374151" stroke-width="2.5" stroke-linecap="round"/></svg>Cruz: centro μₖ</span>`,`<span><svg width="18" height="12" aria-hidden="true"><ellipse cx="9" cy="6" rx="7.5" ry="4.5" fill="none" stroke="#374151" stroke-width="1.6"/></svg>Elipse: forma Σₖ de cada normal</span>`);
+  if(v.P)o.push(`<span><svg width="14" height="14" aria-hidden="true"><path d="M2,7H12M7,2V12" stroke="#374151" stroke-width="2.5" stroke-linecap="round"/></svg>Cruz: centro μₖ</span>`,`<span><svg width="18" height="12" aria-hidden="true"><ellipse cx="9" cy="6" rx="7.5" ry="4.5" fill="none" stroke="#374151" stroke-width="1.6"/></svg>Elipse: forma Σₖ (≈86% de cada normal)</span>`);
   const nk=v.mode!=='gray'&&v.P?v.P.mu.length:0;
   return`<b>Cómo leer la gráfica</b>${o.join('')}${nk?`<span>${ec?'Elipses (grupos del modelo)':'Grupos'}${Array.from({length:nk},(_,k)=>`<span class="sw" style="background:${COL[k]};margin:0 2px 0 6px"></span>${k+1}`).join('')}</span>`:''}`}
 const STEPS=[
  {t:'Los datos',tag:'Antes del algoritmo',body(){
-   const vista=D?`<div class="scroll"><table><thead><tr><th>Fila</th>${D.names.map(n=>`<th>${esc(sh(n))}</th>`).join('')}${D.ext?`<th>${esc(sh(D.extName))} *</th>`:''}</tr></thead><tbody>${D.X.slice(0,5).map((x,i)=>`<tr><td>${D.keep[i]+1}</td>${x.map(v=>`<td>${f(v,2)}</td>`).join('')}${D.ext?`<td>${D.extNum?f(D.ext[i],D.extDisc?0:1):esc(D.ext[i])}</td>`:''}</tr>`).join('')}</tbody></table></div>
+   const vista=D?`<div class="scroll"><table><thead><tr><th>Fila</th>${D.names.map(n=>`<th>${esc(sh(n))}</th>`).join('')}${D.ext?`<th>${esc(sh(D.extName))} *</th>`:''}</tr></thead><tbody>${D.X.slice(0,5).map((x,i)=>`<tr><td>${D.keep[i]+1}</td>${x.map(v=>`<td>${f(v,2)}</td>`).join('')}${D.ext?`<td>${extTxt(D.ext[i])}</td>`:''}</tr>`).join('')}</tbody></table></div>
    ${D.ext?'<p class="lbl">* Variable de comparación: no entra al modelo.</p>':''}`:'';
    return`<div class="box">${datosHTML()}</div>
    <p>Cada fila es una observación y cada columna una variable medida. El algoritmo solo usa las variables marcadas; la variable de comparación se guarda aparte para revisar los grupos al final, como una “respuesta” que el modelo nunca ve.</p>
@@ -576,8 +600,8 @@ const STEPS=[
    const tab=Array.from({length:Kk},(_,k)=>lvNames.map((_,l)=>lab.filter((x,i)=>x===k&&lv[i]===l).length));
    const ari=ARI(lab,lv),word=ari<.1?'casi no coinciden':ari<.3?'coinciden poco':ari<.6?'coinciden moderadamente':'coinciden mucho';
    const tog=`<div class="field" style="margin-bottom:6px">Color de los puntos en la gráfica</div><div class="seg" id="porExt" style="margin:0 0 6px"><button data-e="1" aria-pressed="${porExt}">${esc(name)}</button><button data-e="0" aria-pressed="${!porExt}">Grupos del modelo</button></div>
-   <p class="lbl" style="margin:0 0 14px">${porExt?`Cada punto tiene el color de su nivel de ${esc(name)} y las elipses son los grupos que encontró el modelo. Si los grupos funcionan, cada elipse encierra puntos de un solo color.`:'Cada punto tiene el color del grupo que le asignó el modelo.'}</p>`;
-   return`<p>${esc(name)} no se usó para formar los grupos: es como corregir un examen que el modelo hizo sin ver las respuestas.</p>${tog}${summary}${cutBox}
+   <p class="lbl" style="margin:0 0 14px">${porExt?`Puntos: ${esc(name)}. Elipses: grupos del modelo.`:'Puntos y elipses: grupos del modelo.'}</p>`;
+   return`${tog}${summary}${cutBox}
    <div class="scroll"><table><thead><tr><th>Grupo</th>${lvNames.map((l,i)=>`<th>${porExt?`<span class="sw" style="background:${EXTC[i%EXTC.length]}"></span>`:''}${esc(l)}</th>`).join('')}</tr></thead><tbody>${tab.map((row,k)=>`<tr><td><span class="sw" style="background:${COL[k]}"></span>${k+1}</td>${row.map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
    <p>Índice de Rand ajustado (ARI) = <b>${f(ari,3)}</b>: los grupos y los niveles de ${esc(name)} ${word} (0 = como al azar, 1 = coincidencia perfecta). ${porCortes?`Si algunos grupos tienen ${esc(name)} claramente distinto pero el ARI es bajo, los grupos capturan parte de la variable, pero un mismo grupo contiene varios niveles.`:''}</p>`},sec:'p7'}
 ];
