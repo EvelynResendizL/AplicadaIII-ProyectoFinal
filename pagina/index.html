@@ -137,29 +137,102 @@ tr.best td{background:var(--acc-soft);font-weight:500}
 .full summary{cursor:pointer;font-weight:700;font-size:18px;min-height:44px;display:flex;align-items:center}
 .full .top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:10px 0;flex-wrap:wrap}
 
-/* Estilo editorial: blanco y negro, títulos con serifa (Fraunces) y resaltador amarillo; líneas en lugar de tarjetas */
-:root{--bg:#fff;--card:#fff;--ink:#111;--ink2:#2b2b2b;--muted:#737373;--line:#e5e5e5;--acc:#111;--acc-soft:#fafafa;--acc-line:#e5e5e5;--ok:#fff;--ok-line:#e5e5e5;--warn:#fffbe6}
-header h1{font-family:Fraunces,Georgia,serif;font-weight:800;font-size:clamp(38px,5.4vw,64px);letter-spacing:-.02em;line-height:1.02}
+/* Estilo editorial: títulos con serifa (Fraunces), líneas en lugar de tarjetas y un resaltador.
+   Los colores salen de variables para que el tema navideño (body.navidad) solo cambie la paleta. */
+:root{--bg:#fff;--card:#fff;--ink:#111;--ink2:#2b2b2b;--muted:#737373;--line:#e5e5e5;--acc:#111;--acc-soft:#fafafa;--acc-line:#e5e5e5;--ok:#fff;--ok-line:#e5e5e5;--warn:#fffbe6;
+  --hi:#fde047;--hi-soft:#fefce8;--fuerte:#111;--rojo:#b91c1c;--hero-bg:#fff;--hero-ink:#111;--hero-muted:#525252;--hero-line:#111;--hero-card:#fff;--hero-borde:#e5e5e5}
+body.navidad{--bg:#f7f2e8;--card:#fffdf7;--ink:#15241c;--ink2:#2a3a31;--muted:#69736b;--line:#e3d8c3;--acc:#1d5a3c;--acc-soft:#eef4ee;--acc-line:#c9dccd;--ok:#fffdf7;--ok-line:#e3d8c3;--warn:#fbf3df;--warn-line:#ead7a4;
+  --hi:#c9a13b;--hi-soft:#faf3e1;--fuerte:#14402b;--rojo:#9e2335;--hero-bg:#0d2a1d;--hero-ink:#f7f2e8;--hero-muted:#c5d3c8;--hero-line:#d9b65a;--hero-card:#fffdf7;--hero-borde:transparent}
+body{transition:background .4s}
 #sTitle,.sub,.ctxbox summary{font-family:Fraunces,Georgia,serif}
-.card,.fase{border:none;border-top:2px solid #111;border-radius:0;padding-left:0;padding-right:0}
+.card,.fase{border:none;border-top:2px solid var(--fuerte);border-radius:0;padding-left:0;padding-right:0;background:transparent}
 .chartcard{padding-right:8px}
 .mapa{border-bottom:1px solid var(--line);padding-bottom:14px}
-.chips button{border:1px solid #111;border-radius:999px}.chips button.on{background:#111;color:#fff}.chips button.on i{color:#111}
-.chips button.done i{background:#fde047;color:#111}
-.idea{background:none;border:none;border-left:6px solid #fde047;border-radius:0;padding:4px 0 4px 14px;font-size:18px}
-.idea small{color:#111}
-.mira{background:none;border:none;border-left:6px solid #111;border-radius:0;padding:4px 0 4px 14px;color:var(--ink2)}.mira small{color:#111}
-.tag{color:#111}
+.chips button{border:1px solid var(--fuerte);border-radius:999px;background:transparent}.chips button.on{background:var(--fuerte);border-color:var(--fuerte);color:#fff}.chips button.on i{color:var(--fuerte)}
+.chips button.done i{background:var(--hi);color:var(--fuerte)}
+.idea{background:none;border:none;border-left:6px solid var(--hi);border-radius:0;padding:4px 0 4px 14px;font-size:18px}
+.idea small{color:var(--fuerte)}
+.mira{background:none;border:none;border-left:6px solid var(--fuerte);border-radius:0;padding:4px 0 4px 14px;color:var(--ink2)}.mira small{color:var(--fuerte)}
+.tag{color:var(--fuerte)}.ciclo{color:var(--acc)}
 .ctxbox{border-left:none}
-.sub i{background:#111}.clave{background:#fde047;color:#111}
-.rival.elegido{border-color:#111;background:#fefce8}.badge{background:#111}
-.decision{border-color:#111;background:#fefce8}
-#next{background:#111;border-color:#111}
+.sub i{background:var(--fuerte)}.clave{background:var(--hi);color:var(--fuerte)}
+body.navidad .clave{background:var(--rojo);color:#fff}
+.rival.elegido{border-color:var(--fuerte);background:var(--hi-soft)}.badge{background:var(--fuerte)}
+.decision{border-color:var(--fuerte);background:var(--hi-soft)}
+#next{background:var(--fuerte);border-color:var(--fuerte)}
+.seg button[aria-pressed=true]{background:var(--fuerte);border-color:var(--fuerte)}
+.esc.codo{border-color:var(--fuerte)}.esc em{background:var(--fuerte)}
+.mini{min-height:30px;font-size:12.5px;padding:0 12px;border-radius:999px}
+.progreso{height:6px;background:var(--line);border-radius:99px;overflow:hidden;margin:12px 0 6px}.progreso i{display:block;height:100%;width:0;background:var(--acc);transition:width .15s}
+
+/* Portada */
+header.hero{position:relative;padding:0;background:var(--hero-bg);color:var(--hero-ink);overflow:hidden;margin-bottom:34px;border-bottom:1px solid var(--line);transition:background .4s,color .4s}
+#nieve{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.hero>.wrap{position:relative;padding-top:26px;padding-bottom:48px}
+.hero-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:40px}
+.eyebrow{font-size:12.5px;letter-spacing:.16em;text-transform:uppercase;font-weight:600;color:var(--hero-line)}
+#tema{background:transparent;color:var(--hero-ink);border:1px solid currentColor;border-radius:999px;min-height:36px;font-size:13.5px;padding:0 14px}
+.hero h1{font-family:Fraunces,Georgia,serif;font-weight:800;font-size:clamp(38px,5.8vw,76px);line-height:1.04;letter-spacing:-.012em;word-spacing:.06em;max-width:16ch}
+.hero h1 em{font-weight:600;color:var(--hero-line)}
+.lede{font-size:clamp(17px,1.55vw,20px);line-height:1.6;max-width:62ch;color:var(--hero-muted);margin:22px 0 34px}
+.arbol{position:absolute;right:max(4vw,16px);top:96px;width:clamp(120px,15vw,190px);display:none;text-align:center;font:italic 13px/1.3 Fraunces,Georgia,serif;color:var(--hero-muted)}
+body.navidad .arbol{display:block}@media(max-width:1000px){body.navidad .arbol{display:none}}
+.arbol svg{width:100%;height:auto;display:block;margin-bottom:6px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:20px}@media(max-width:840px){.duo{grid-template-columns:1fr}}
+.caso{margin:0;background:var(--hero-card);color:var(--ink);border:1px solid var(--hero-borde);border-radius:20px;padding:20px 20px 16px;display:flex;flex-direction:column;gap:6px;box-shadow:0 24px 60px -30px rgba(0,0,0,.55)}
+.veredicto{font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;display:flex;align-items:center;gap:8px}
+.veredicto i{width:9px;height:9px;border-radius:50%;background:currentColor}
+.caso.si .veredicto{color:var(--acc)}.caso.no .veredicto{color:var(--ink2)}
+.cautela{font-size:14px;line-height:1.5;color:var(--ink2);margin:8px 0 0}
+.sobre{font-size:13.5px;color:var(--ink2);margin-top:6px}.sobre summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}.sobre p{margin:4px 0 0;line-height:1.55}
+.aviso-datos{border-left:4px solid var(--muted);padding:6px 0 6px 14px;margin-top:14px!important;font-size:14.5px}
+.caso h3{font-family:Fraunces,Georgia,serif;font-size:30px;font-weight:700}
+.caso .fig{min-height:250px;margin:4px 0}
+.ley{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--ink2)}.ley span{display:inline-flex;align-items:center;gap:6px}
+.ari{display:flex;align-items:baseline;gap:12px;margin-top:6px;padding-top:10px;border-top:1px solid var(--line)}
+.ari b{font-family:Fraunces,Georgia,serif;font-size:46px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}.ari span{font-size:13.5px;color:var(--muted);line-height:1.35}
+.caso button{align-self:flex-start;margin-top:8px;border-radius:999px;border-color:var(--fuerte);background:transparent}
+.hero-cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
+.hero-cta a,.hero-cta button{display:inline-flex;align-items:center;min-height:46px;padding:0 20px;border-radius:999px;font-weight:600;font-size:15px;text-decoration:none;border:1px solid var(--hero-ink);color:var(--hero-ink);background:transparent}
+.hero-cta a{background:var(--hero-ink);color:var(--hero-bg)}
+.labhead{margin-bottom:16px}.labhead h2{font-family:Fraunces,Georgia,serif;font-size:clamp(28px,3.2vw,40px);font-weight:800;letter-spacing:-.015em}.labhead p{margin:6px 0 0;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){body,header.hero{transition:none}}
 </style>
 </head>
-<body>
-<header class="wrap"><h1>Clustering con mezclas de normales, paso a paso</h1></header>
+<body class="navidad">
+<header class="hero" id="inicio">
+  <canvas id="nieve" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <div class="hero-top"><span class="eyebrow">Clustering con mezclas de normales</span><button id="tema" aria-pressed="true">❄ Navidad: sí</button></div>
+    <figure class="arbol" aria-hidden="true">
+      <svg viewBox="0 0 120 172"><path d="M60 4l3.4 7.2 7.8.9-5.8 5.3 1.6 7.7L60 21.3l-7 3.8 1.6-7.7-5.8-5.3 7.8-.9z" fill="#d9b65a"/>
+        <ellipse cx="60" cy="48" rx="19" ry="15" fill="#3d8a5f"/><ellipse cx="60" cy="48" rx="25" ry="20" fill="none" stroke="#d9b65a" stroke-width=".8" stroke-dasharray="2 3"/>
+        <ellipse cx="60" cy="84" rx="32" ry="21" fill="#2c7350"/><ellipse cx="60" cy="84" rx="40" ry="27" fill="none" stroke="#d9b65a" stroke-width=".8" stroke-dasharray="2 3"/>
+        <ellipse cx="60" cy="127" rx="47" ry="27" fill="#215f41"/><ellipse cx="60" cy="127" rx="56" ry="33" fill="none" stroke="#d9b65a" stroke-width=".8" stroke-dasharray="2 3"/>
+        <rect x="54" y="153" width="12" height="15" rx="2" fill="#7a4b2c"/>
+        <g fill="#c0394b"><circle cx="52" cy="45" r="2.6"/><circle cx="74" cy="88" r="3"/><circle cx="40" cy="122" r="3.2"/><circle cx="82" cy="133" r="3.2"/></g>
+        <g fill="#f3dc8f"><circle cx="66" cy="54" r="2.2"/><circle cx="46" cy="82" r="2.6"/><circle cx="62" cy="118" r="2.8"/><circle cx="30" cy="136" r="2.4"/></g></svg>
+      Un árbol de tres normales
+    </figure>
+    <h1>¿Puede un algoritmo encontrar grupos que <em>nadie le dijo</em> que existen?</h1>
+    <p class="lede">Se ajustan mezclas de normales a dos problemas clínicos y los grupos que se obtienen se comparan con una clasificación clínica que el modelo nunca ve. En la tiroides, los grupos coinciden con el diagnóstico; en la marcha, no se relacionan con la severidad medida por el índice de desviación de la marcha (GDI). La diferencia no está en el algoritmo, sino en la estructura de los datos.</p>
+    <div class="duo">
+      <figure class="caso si"><div class="veredicto"><i></i>Sí los encuentra</div><h3>Tiroides</h3><span class="lbl">215 pacientes · 5 análisis de sangre</span>
+        <div class="fig"><svg id="heroTir" role="img" aria-label="Pacientes de tiroides coloreados por diagnóstico, con los grupos del modelo"></svg></div><div class="ley" id="leyTir"></div>
+        <div class="ari"><b id="ariTir">…</b><span>ARI entre los grupos del modelo y el diagnóstico real<br>(0 = al azar, 1 = perfecto)</span></div>
+        <button data-ir="tir">Explorar la tiroides →</button></figure>
+      <figure class="caso no"><div class="veredicto"><i></i>Los grupos no reflejan el GDI</div><h3>Marcha</h3><span class="lbl">95 niños y niñas con parálisis cerebral · 3 medidas de la marcha</span>
+        <div class="fig"><svg id="heroMar" role="img" aria-label="Mediciones de la marcha coloreadas por nivel de GDI, con los grupos del modelo"></svg></div><div class="ley" id="leyMar"></div>
+        <div class="ari"><b id="ariMar">…</b><span>ARI entre los grupos del modelo y los niveles de GDI<br>(0 = al azar, 1 = perfecto)</span></div>
+        <p class="cautela">Que los grupos no reproduzcan el GDI no dice nada sobre los niños: indica que estas tres medidas no bastan para resumir su marcha como lo hace ese índice.</p>
+        <details class="sobre"><summary>Sobre estos datos</summary><p>Son mediciones de niños y niñas con parálisis cerebral, publicadas por Kidziński et al. (2020) con fines de investigación. Este análisis es exploratorio y académico: no describe a ningún niño en particular ni sirve para diagnosticar o decidir tratamientos. El GDI resume la marcha en un solo número y no captura todo lo que importa clínicamente ni la experiencia de cada niño. Los grupos del modelo resumen patrones en tres mediciones de la marcha, no la condición completa de cada niño.</p></details>
+        <button data-ir="95">Explorar la marcha →</button></figure>
+    </div>
+    <div class="hero-cta"><a href="#lab">Ver el algoritmo paso a paso ↓</a><button id="subirHero">Probar con mis datos</button></div>
+  </div>
+</header>
 
+<section class="wrap labhead" id="lab"><h2>El algoritmo, paso a paso</h2><p>Elige una base y avanza: la gráfica sigue cada paso del EM.</p></section>
 <nav class="wrap" aria-label="Pasos del proceso"><div class="mapa" id="dots"></div></nav>
 <section class="wrap" id="ctxWrap" hidden><div class="card ctxbox" id="ctx" role="region" aria-label="Contexto de la base de datos"></div></section>
 
@@ -197,7 +270,7 @@ header h1{font-family:Fraunces,Georgia,serif;font-weight:800;font-size:clamp(38p
     </details>
   </div>
   <div class="card">
-    <div class="stephead"><span class="tag" id="sTag"></span><span class="lbl" id="pasoN"></span></div>
+    <div class="stephead"><span class="tag" id="sTag"></span><span style="display:flex;gap:8px;align-items:center"><button class="mini" id="enlace" hidden title="Copia un enlace que abre la página justo en esta vista">Copiar enlace</button><span class="lbl" id="pasoN"></span></span></div>
     <h2 id="sTitle"></h2>
     <div class="idea" id="sIdea"></div>
     <div class="mira" id="sMira"></div>
@@ -214,7 +287,7 @@ header h1{font-family:Fraunces,Georgia,serif;font-weight:800;font-size:clamp(38p
     <div class="top"><span class="lbl">Es el mismo algoritmo que corre esta página: codigo/gmm_em.py del repositorio.</span><button id="copy">Copiar código</button></div>
     <pre id="fullCode"></pre>
   </details>
-  <p class="lbl" style="margin-top:14px">Datos de marcha: Fig2a-d.csv del repositorio stanfordnmbl/mobile-gaitlab (Kidziński et al., 2020, Nature Communications 11:4054), conjunto de prueba, solo valores medidos en laboratorio; “95 niños” promedia la pierna izquierda y derecha de cada visita y “190 piernas” usa cada pierna por separado. Datos de tiroides: UCI Machine Learning Repository, new-thyroid (Coomans et al., 1983).</p>
+  <p class="lbl" style="margin-top:14px">Datos de marcha: Fig2a-d.csv del repositorio stanfordnmbl/mobile-gaitlab (Kidziński et al., 2020, Nature Communications 11:4054), conjunto de prueba, solo valores medidos en laboratorio; “95 niños” promedia la pierna izquierda y derecha de cada visita y “190 mediciones” usa cada pierna por separado. Datos de tiroides: UCI Machine Learning Repository, new-thyroid (Coomans et al., 1983).</p>
 </section>
 
 <script>
@@ -225,20 +298,21 @@ const CSV95="nino,speed,cadence,GDI,KneeFlex_maxExtension\n1,0.8576478830973306,
 // criterio: con qué modelo se empieza. Por omisión es el codo del BIC; 'bic' usa el menor BIC.
 const PRESETS={
  '95':{csv:CSV95,file:'marcha_95.csv',label:'Marcha: 95 niños (promedio de ambas piernas)',vars:['speed','cadence','KneeFlex_maxExtension'],cmp:'GDI',cuts:[70,80,90],ctx:'marcha',criterio:'bic'},
- '190':{csv:CSV190,file:'marcha_190.csv',label:'Marcha: 190 piernas',vars:['speed','cadence','KneeFlex_maxExtension'],cmp:'GDI',cuts:[70,80,90],ctx:'marcha',criterio:'bic'},
+ '190':{csv:CSV190,file:'marcha_190.csv',label:'Marcha: 190 mediciones (cada pierna por separado)',vars:['speed','cadence','KneeFlex_maxExtension'],cmp:'GDI',cuts:[70,80,90],ctx:'marcha',criterio:'bic'},
  'tir':{csv:CSVTIR,file:'tiroides.csv',label:'Tiroides: 215 pacientes (UCI)',vars:['T3_resina','T4_total','T3_total','TSH_basal','TSH_dif'],cmp:'diagnostico',etiquetas:{1:'Normal',2:'Hipertiroidismo',3:'Hipotiroidismo'},ejes:['T4_total','T3_total','TSH_basal'],ctx:'tiroides'},
 };
 // Contexto clínico de cada base (paso 1) y por qué el modelo recupera o no la variable externa (último paso).
 const CONTEXTO={
  marcha:{titulo:'Contexto: marcha en niños con parálisis cerebral',
-  datos:`<p>El estándar para el diagnóstico clínico de las patologías del movimiento es la captura óptica de movimiento en laboratorio (<i>laboratory-based optical motion capture</i>). Esta técnica se usa para diagnosticar, planear el tratamiento y dar seguimiento a sus resultados, pero su costo y el tiempo que requiere limitan su uso rutinario. Algunas métricas de la marcha, como la velocidad, la cadencia y el ángulo de flexión de la rodilla en su máxima extensión, forman parte del diagnóstico y de la planeación del tratamiento de la parálisis cerebral.</p>
-   <p>Usamos los datos publicados por Kidziński et al. (2020) de 95 niños con parálisis cerebral atendidos en el Gillette Children's Specialty Healthcare. Ellos usaron estos datos para entrenar redes neuronales que predicen las métricas a partir de video, es decir, un enfoque supervisado. Nuestro objetivo es otro: explorar si los niños se agrupan por sí solos según la severidad de su marcha, sin darle esa información al modelo. Para evaluarlo, comparamos los grupos con el <i>Gait Deviation Index</i> (GDI), que vale 100 para una marcha típica y disminuye 10 puntos por cada desviación estándar que la marcha se aleja de la normalidad.</p>`,
+  datos:`<p>El estándar para el diagnóstico clínico de las alteraciones del movimiento es la captura óptica de movimiento en laboratorio (<i>laboratory-based optical motion capture</i>). Esta técnica se usa para diagnosticar, planear el tratamiento y dar seguimiento a sus resultados, pero su costo y el tiempo que requiere limitan su uso rutinario. Algunas métricas de la marcha, como la velocidad, la cadencia y el ángulo de flexión de la rodilla en su máxima extensión, forman parte del diagnóstico y de la planeación del tratamiento de la parálisis cerebral.</p>
+   <p>Se usan los datos publicados por Kidziński et al. (2020) de 95 niños con parálisis cerebral atendidos en el Gillette Children's Specialty Healthcare. Ellos usaron estos datos para entrenar redes neuronales que predicen las métricas a partir de video, es decir, un enfoque supervisado. Aquí el objetivo es otro: explorar si los niños se agrupan por sí solos según la severidad de su marcha, sin darle esa información al modelo. Para evaluarlo, los grupos se comparan con el <i>Gait Deviation Index</i> (GDI), que vale 100 para una marcha típica y disminuye 10 puntos por cada desviación estándar que la marcha se aleja de una marcha típica.</p>`,
+  aviso:`Son mediciones de niños y niñas con parálisis cerebral, publicadas por Kidziński et al. (2020) con fines de investigación. Este análisis es exploratorio y académico: no describe a ningún niño en particular ni sirve para diagnosticar o decidir tratamientos. El GDI resume la marcha en un solo número y no captura todo lo que importa clínicamente ni la experiencia de cada niño. Los grupos del modelo resumen patrones en tres mediciones de la marcha, no la condición completa de cada niño.`,
   resultado:`<p><b>¿Por qué no recupera la severidad?</b> Con el modelo que elige el BIC, el ARI es ≈ 0.06, y tiene sentido en el contexto clínico particular. Primero, el GDI también depende de los ángulos de la pelvis, la cadera, la rodilla y el tobillo a lo largo de todo el ciclo de la marcha. Segundo, la parálisis cerebral se manifiesta de formas distintas: un niño puede caminar lento, otro con la rodilla flexionada y otro con alteraciones en el tobillo o la cadera, y todos pueden tener el mismo GDI. De lo anterior, pareciera que los grupos del modelo más bien describen patrones de marcha, mas no reproducen los niveles de severidad.</p>`,
-  duelo:{bic:{grupos:['Marcha general','Pasos rápidos','Rodilla muy flexionada','Marcha muy lenta'],txt:'Cuatro patrones de marcha. Es el modelo que mejor aproxima la densidad de los datos.'},
-    codo:{grupos:['Todos los niños'],txt:'Ningún grupo extra mejora el BIC en 10 puntos o más: no hay evidencia muy fuerte de grupos.'},
-    decision:(bb,cc,d1)=>`<b>Decisión: K = ${bb.k} (menor BIC), con cautela.</b> En la marcha no se forma un codo: el menor BIC le gana a un solo grupo por apenas ${d1} puntos. Usamos los ${bb.k} grupos para poder seguir el algoritmo, pero son patrones de marcha con poca evidencia, no niveles de severidad.`}},
+  duelo:{bic:{grupos:['Valores intermedios','Cadencia alta','Mayor flexión de rodilla','Velocidad y cadencia bajas'],txt:'Cuatro patrones en las mediciones de la marcha. Es el modelo que mejor aproxima la densidad de los datos.'},
+    codo:{grupos:['Un solo grupo'],txt:'Ningún grupo extra mejora el BIC en 10 puntos o más: no hay evidencia muy fuerte de grupos.'},
+    decision:(bb,cc,d1)=>`<b>Decisión: K = ${bb.k} (menor BIC), con cautela.</b> En la marcha no se forma un codo: el menor BIC le gana a un solo grupo por apenas ${d1} puntos. Se usan los ${bb.k} grupos para poder seguir el algoritmo, pero son patrones en las mediciones con poca evidencia, no niveles del GDI.`}},
  tiroides:{titulo:'Contexto: función tiroidea',
-  datos:`<p>La glándula tiroides regula el metabolismo mediante las hormonas tiroxina (T4) y triyodotironina (T3), cuya producción es controlada por la hormona estimulante de la tiroides (TSH). Si la glándula produce una mayor cantidad de estas hormonas, se habla de hipertiroidismo, y si produce una menor cantidad, de hipotiroidismo. El diagnóstico se hace con análisis de sangre: en el hipertiroidismo la T4 y la T3 suben y la TSH baja, y en el hipotiroidismo ocurre lo contrario. La base que usamos (Coomans et al., 1983) contiene 215 pacientes con cinco de estas mediciones y su diagnóstico: normal (150), hipertiroidismo (35) o hipotiroidismo (30). Como el diagnóstico se basa en gran parte en estas mismas mediciones, se espera que los pacientes de cada diagnóstico formen grupos separados.</p>`,
+  datos:`<p>La glándula tiroides regula el metabolismo mediante las hormonas tiroxina (T4) y triyodotironina (T3), cuya producción es controlada por la hormona estimulante de la tiroides (TSH). Si la glándula produce una mayor cantidad de estas hormonas, se habla de hipertiroidismo, y si produce una menor cantidad, de hipotiroidismo. El diagnóstico se hace con análisis de sangre: en el hipertiroidismo la T4 y la T3 suben y la TSH baja, y en el hipotiroidismo ocurre lo contrario. La base que se usa (Coomans et al., 1983) contiene 215 pacientes con cinco de estas mediciones y su diagnóstico: normal (150), hipertiroidismo (35) o hipotiroidismo (30). Como el diagnóstico se basa en gran parte en estas mismas mediciones, se espera que los pacientes de cada diagnóstico formen grupos separados.</p>`,
   resultado:`<p><b>¿Por qué aquí sí funciona?</b> Con el modelo del codo (K = 3), el ARI es ≈ 0.89, y también tiene sentido clínico. El hipertiroidismo y el hipotiroidismo mueven las hormonas en direcciones opuestas (T4 y T3 altas con TSH baja, o T4 baja con TSH alta), así que cada diagnóstico ocupa su propia región del espacio y una mezcla de normales la encuentra sin ver la etiqueta. Como el diagnóstico se basa en gran parte en estas mismas mediciones, parte de la coincidencia viene “de fábrica”.</p>`,
   duelo:{bic:{grupos:['Normal','Hiper','Hipo A','Hipo B','Hipo C'],dup:['Hipo A','Hipo B','Hipo C'],txt:'Parte el hipotiroidismo en tres grupos que no son diagnósticos distintos.'},
     codo:{grupos:['Normal','Hiper','Hipo'],txt:'Un grupo por diagnóstico clínico: coincide con lo que se sabe del problema.'},
@@ -249,17 +323,19 @@ const presetIntacto=()=>{const pr=PRESETS[presetKey];if(!pr||!DS||cmp<0)return f
 const ctxActual=()=>{const pr=PRESETS[presetKey];return pr&&pr.ctx?CONTEXTO[pr.ctx]:null};
 let ctxPaso=-1;   // el contexto se abre en el paso 1 y se pliega en los demás, para que la gráfica quede a la vista
 function pintarContexto(){const c=ctxActual(),el=$('ctx'),k=c?c.titulo:'';
-  if(el.dataset.k!==k){el.dataset.k=k;$('ctxWrap').hidden=!c;el.innerHTML=c?`<details><summary>${c.titulo}</summary>${c.datos}</details>`:'';ctxPaso=-1}   // solo se redibuja al cambiar de base
+  if(el.dataset.k!==k){el.dataset.k=k;$('ctxWrap').hidden=!c;el.innerHTML=c?`<details><summary>${c.titulo}</summary>${c.datos}${c.aviso?`<p class="aviso-datos"><b>Sobre estos datos.</b> ${c.aviso}</p>`:''}</details>`:'';ctxPaso=-1}   // solo se redibuja al cambiar de base
   const d=el.querySelector('details');if(d&&ctxPaso!==step){ctxPaso=step;d.open=step===0}}
-const NAMES={speed:'Velocidad (m/s)',cadence:'Cadencia (zancadas/s)',GDI:'GDI',KneeFlex_maxExtension:'Flexión de rodilla (°)',nino:'Niño',
+const NAMES={speed:'Velocidad (m/s)',cadence:'Cadencia (zancadas/s)',GDI:'GDI',KneeFlex_maxExtension:'Flexión de rodilla (°)',nino:'ID',
   T3_resina:'Captación de T3 por resina (%)',T4_total:'Tiroxina total (T4)',T3_total:'Triyodotironina total (T3)',TSH_basal:'TSH basal',TSH_dif:'Cambio de TSH tras TRH',diagnostico:'Diagnóstico (1 normal, 2 hiper, 3 hipo)'};
-const SHORT={speed:'Velocidad',cadence:'Cadencia',GDI:'GDI',KneeFlex_maxExtension:'Rodilla',nino:'Niño',
+const SHORT={speed:'Velocidad',cadence:'Cadencia',GDI:'GDI',KneeFlex_maxExtension:'Rodilla',nino:'ID',
   T3_resina:'T3 resina',T4_total:'T4',T3_total:'T3',TSH_basal:'TSH',TSH_dif:'ΔTSH',diagnostico:'Diagnóstico'};
 const nm=c=>NAMES[c]||c, sh=c=>SHORT[c]||c;
 // Colores de los niveles de la variable de comparación: distintos de los de los grupos, para no confundir un nivel con un grupo
 const EXTC=['#374151','#eab308','#db2777','#06b6d4','#84cc16','#a16207','#c026d3','#9ca3af','#7c2d12','#0e7490'];
 let porExt=true;   // en el paso 9, los puntos se pintan por la variable de comparación
-const extCol=()=>{if(step!==8||!porExt||!D||!D.ext||!fitR)return null;const n=niveles();return n?{c:n.lv.map(l=>EXTC[l%EXTC.length]),n}:null};
+// Niveles ordenados (por cortes, como el GDI): un solo tono de oscuro a claro, sin colores de alarma; categorías: colores distintos
+const SEQ=[[31,53,80],[160,178,196]],colNivel=(i,n,ord)=>{if(!ord)return EXTC[i%EXTC.length];const t=n>1?i/(n-1):0;return`rgb(${SEQ[0].map((a,j)=>Math.round(a+(SEQ[1][j]-a)*t)).join(',')})`};
+const extCol=()=>{if(step!==8||!porExt||!D||!D.ext||!fitR)return null;const n=niveles();return n?{c:n.lv.map(l=>colNivel(l,n.lvNames.length,n.porCortes)),n}:null};
 const COL=['#257de0','#f47230','#00b894','#6a4ce2','#ec4647','#008a17'];   // paleta de referencia de la guía de visualización; las 3 primeras validadas para dispersión
 const TIPOS=['full','tied','diag','spherical'],TN={full:'completa',tied:'compartida',diag:'diagonal',spherical:'esférica'};
 const TOL=1e-3,MAXIT=100,REG=1e-6,NINIT=10,SEED=7,L2PI=Math.log(2*Math.PI);
@@ -341,7 +417,7 @@ function em(Z,K,t,R){
   for(it=1;it<=MAXIT;it++){const prev=lb,e=eStep(Z,P);lb=e.ll/n;tr.G.push(e.g);tr.ll.push(e.ll);P=mStep(Z,e.g,t);tr.P.push(P);if(Math.abs(lb-prev)<TOL){conv=true;break}}
   const fin=eStep(Z,P);return{P,g:fin.g,ll:fin.ll,conv,nIter:Math.min(it,MAXIT),lab0:lab,tr};
 }
-function fit(K,t){const R=rng(SEED),runs=[];let best=null;for(let s=0;s<NINIT;s++){let m=null;try{m=em(D.Z,K,t,R)}catch(e){}runs.push(m?m.ll:NaN);if(m&&(!best||m.ll>best.ll))best=m}return{best,runs}}
+function fit(K,t,Z=D.Z){const R=rng(SEED),runs=[];let best=null;for(let s=0;s<NINIT;s++){let m=null;try{m=em(Z,K,t,R)}catch(e){}runs.push(m?m.ll:NaN);if(m&&(!best||m.ll>best.ll))best=m}return{best,runs}}
 const nPar=(K,r,t)=>(K-1)+K*r+({full:K*r*(r+1)/2,tied:r*(r+1)/2,diag:K*r,spherical:K})[t];
 const FORMA={spherical:'Círculos: el mismo ancho en todas las variables y sin correlación.',diag:'Elipses derechas: cada variable con su propio ancho, pero sin correlación.',
   tied:'Elipses que pueden inclinarse (correlación), pero todos los grupos con la misma forma.',full:'Cada grupo con su propia forma, tamaño e inclinación.'};
@@ -349,11 +425,18 @@ function dibujoSigma(t){   // dos grupos de ejemplo por forma: centro x, centro 
   const g={spherical:[[32,34,15,15,0],[80,40,22,22,0]],diag:[[32,34,22,10,0],[80,40,10,24,0]],tied:[[32,34,23,10,-30],[80,40,23,10,-30]],full:[[32,34,23,9,-35],[80,40,20,11,40]]}[t];
   return`<svg viewBox="0 0 112 74" width="112" height="74" aria-hidden="true">${g.map(([x,y,a,b,r],k)=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" transform="rotate(${r} ${x} ${y})" fill="${COL[k]}" fill-opacity=".12" stroke="${COL[k]}" stroke-width="2"/>`).join('')}</svg>`}
 const UMBRAL=10;   // diferencia de BIC que cuenta como evidencia muy fuerte (Kass y Raftery, 1995)
-function computeGrid(){grid={};let best=null;for(const t of TIPOS){grid[t]=[];for(let k=1;k<=6;k++){if(k>=D.n){grid[t][k]=null;continue}const m=fit(k,t).best;const b=m?-2*m.ll+nPar(k,D.r,t)*Math.log(D.n):NaN;grid[t][k]=b;if(Number.isFinite(b)&&(!best||b<best.b))best={b,k,t}}}grid.best=best;
-  // Codo: se agregan grupos mientras el siguiente K baje el mejor BIC en al menos UMBRAL puntos
-  const env=[];for(let k=1;k<=6;k++){const t=TIPOS.filter(t=>Number.isFinite(grid[t][k])).sort((p,q)=>grid[p][k]-grid[q][k])[0];env[k]=t?{b:grid[t][k],k,t}:null}
-  let c=env[1]||best;while(c&&env[c.k+1]&&c.b-env[c.k+1].b>=UMBRAL)c=env[c.k+1];grid.codo=c;grid.env=env}
-// Nota de contexto: en un CSV propio el usuario anota la K que sugiere su problema; no cambia el modelo elegido
+// El BIC se calcula por partes (unos 40 ms a la vez) para que la página no se congele, con una barra de avance
+let gridTok=0;
+function computeGrid(listo){const tok=++gridTok,g={},jobs=[];TIPOS.forEach(t=>{g[t]=[];for(let k=1;k<=6;k++)jobs.push([t,k])});let i=0;
+  const paso=()=>{if(tok!==gridTok)return;const t0=performance.now();
+    while(i<jobs.length&&performance.now()-t0<40){const[t,k]=jobs[i++];if(k>=D.n){g[t][k]=null;continue}const m=fit(k,t).best;g[t][k]=m?-2*m.ll+nPar(k,D.r,t)*Math.log(D.n):NaN}
+    const bar=$('progBar'),txt=$('progTxt');if(bar)bar.style.width=(i/jobs.length*100)+'%';if(txt)txt.textContent=`Ajustando modelos… ${i} de ${jobs.length}`;
+    if(i<jobs.length){setTimeout(paso,0);return}
+    let best=null;TIPOS.forEach(t=>{for(let k=1;k<=6;k++){const v=g[t][k];if(Number.isFinite(v)&&(!best||v<best.b))best={b:v,k,t}}});g.best=best;
+    // Codo: se agregan grupos mientras el siguiente K baje el mejor BIC en al menos UMBRAL puntos
+    const env=[];for(let k=1;k<=6;k++){const t=TIPOS.filter(t=>Number.isFinite(g[t][k])).sort((p,q)=>g[p][k]-g[q][k])[0];env[k]=t?{b:g[t][k],k,t}:null}
+    let c=env[1]||best;while(c&&env[c.k+1]&&c.b-env[c.k+1].b>=UMBRAL)c=env[c.k+1];g.codo=c;g.env=env;grid=g;listo()};
+  setTimeout(paso,0)}
 const notaCtx=()=>ctxK&&!(presetIntacto()&&ctxActual())?`<p class="note"><b>Nota de contexto:</b> según el contexto del problema, K = ${ctxK}${ctxNota?` (${esc(ctxNota)})`:''}. ${ctxK===K?'Es el modelo que estás viendo.':`Estás viendo K = ${K}.`}</p>`:'';
 const modeloSugerido=()=>{const pr=PRESETS[presetKey];return pr&&pr.criterio==='bic'?grid.best:grid.codo};
 
@@ -476,15 +559,15 @@ const extNombre=v=>{const pr=PRESETS[presetKey],e=pr&&pr.cmp===(D&&D.extName)&&p
 const etiquetas=()=>fitR.best.g.map(g=>g.indexOf(Math.max(...g)));
 // Guía de cada paso: la idea en una frase y qué mirar en la gráfica
 const GUIA=[
- {idea:'Cada punto es una observación (un niño o un paciente). Queremos saber si forman grupos <b>sin decirle al modelo</b> a qué grupo pertenece cada uno.',mira:'Los puntos están en gris: todavía no hay grupos. Cambia los ejes para ver otras variables.'},
- {idea:'El EM necesita un punto de partida. Lo damos con k-medias, que reparte los datos en K grupos de forma rápida.',mira:'Los colores son esa partición inicial y las elipses son las normales con las que arranca el algoritmo.'},
- {idea:'Imaginamos que cada punto trae una etiqueta escondida que dice de qué grupo viene. El EM trabaja como si pudiera adivinarla.',mira:'Los puntos regresan a gris porque esas etiquetas nunca se observan.'},
- {idea:'Con las normales actuales, calculamos qué tan probable es que cada punto venga de cada grupo.',mira:'Un punto con color mezclado está repartido entre grupos. Toca uno para ver sus probabilidades.'},
- {idea:'Con esas probabilidades recalculamos el peso, el centro y la forma de cada normal.',mira:'Compara con el paso anterior: las elipses se mueven hacia los puntos que más les pertenecen.'},
- {idea:'Repetimos los pasos E y M hasta que el modelo deja de mejorar.',mira:'Mira la animación: las elipses se acomodan mientras la curva de ℓ sube y se aplana.'},
- {idea:'Probamos de 1 a 6 grupos y cuatro formas de elipse. El BIC y su codo nos dicen cuántos grupos tiene sentido usar.',mira:'Usa los botones <b>Ver en la gráfica</b> para comparar el modelo del menor BIC con el del codo: fíjate en cuántos grupos salen y si tienen sentido.'},
- {idea:'Cada punto se asigna al grupo con mayor probabilidad y describimos el perfil típico de cada grupo.',mira:'Los puntos con borde negro tienen asignación incierta: están en la frontera entre grupos.'},
- {idea:'Revisamos si los grupos coinciden con una variable que el modelo <b>nunca vio</b>, como corregir un examen con las respuestas.',mira:'Si los grupos funcionan, cada elipse encierra puntos de un solo color.'}];
+ {idea:'Cada punto es una observación (un niño o un paciente). Se quiere saber si forman grupos <b>sin decirle al modelo</b> a qué grupo pertenece cada uno.',mira:'Los puntos están en gris: todavía no hay grupos. Cambia los ejes para ver otras variables.'},
+ {idea:'El EM necesita un punto de partida, y lo da k-medias, que reparte los datos en K grupos de forma rápida.',mira:'Los colores son esa partición inicial y las elipses son las normales con las que arranca el algoritmo.'},
+ {idea:'Se supone que cada punto trae una etiqueta escondida que dice de qué grupo viene. El EM trabaja como si pudiera adivinarla.',mira:'Los puntos regresan a gris porque esas etiquetas nunca se observan.'},
+ {idea:'Con las normales actuales, se calcula qué tan probable es que cada punto venga de cada grupo.',mira:'Un punto con color mezclado está repartido entre grupos. Toca uno para ver sus probabilidades.'},
+ {idea:'Con esas probabilidades se recalculan el peso, el centro y la forma de cada normal.',mira:'Compara con el paso anterior: las elipses se mueven hacia los puntos que más les pertenecen.'},
+ {idea:'Los pasos E y M se repiten hasta que el modelo deja de mejorar.',mira:'Mira la animación: las elipses se acomodan mientras la curva de ℓ sube y se aplana.'},
+ {idea:'Se prueban de 1 a 6 grupos y cuatro formas de elipse. El BIC y su codo indican cuántos grupos tiene sentido usar.',mira:'Usa los botones <b>Ver en la gráfica</b> para comparar el modelo del menor BIC con el del codo: fíjate en cuántos grupos salen y si tienen sentido.'},
+ {idea:'Cada punto se asigna al grupo con mayor probabilidad y se describe el perfil típico de cada grupo.',mira:'Los puntos con borde negro tienen asignación incierta: están en la frontera entre grupos.'},
+ {idea:'Se revisa si los grupos coinciden con una variable que el modelo <b>nunca vio</b>, como corregir un examen con las respuestas.',mira:'Si los grupos funcionan, cada elipse encierra puntos de un solo color.'}];
 const FASES=[{n:'Preparar',s:[0]},{n:'Algoritmo EM',s:[1,2,3,4,5],ciclo:true},{n:'Interpretar',s:[6,7,8]}];
 const CORTO=['Datos','Inicio','Datos completos','Paso E','Paso M','Iterar','Elegir K','Resultados','Comparar'];
 function mapaHTML(ready){return FASES.map(fa=>`<div class="fase"><h2>${fa.n}</h2><div class="chips">${fa.s.map(i=>`<button class="${i===step?'on':i<step?'done':''}" data-s="${i}" ${i===step?'aria-current="step"':''} ${i>0&&!ready?'disabled':''}><i>${i+1}</i>${CORTO[i]}${i===6?'<b class="clave">clave</b>':''}</button>`).join('')}</div>
@@ -494,7 +577,7 @@ function leyendaHTML(){if(!D)return'';const v=view(),o=[],pt=(fill,st='#fff',sw=
   if(v.mode==='lab')o.push(`<span>${pt(COL[0])}Color: grupo inicial de k-medias</span>`);
   if(v.mode==='soft')o.push(`<span><svg width="14" height="14" aria-hidden="true"><defs><linearGradient id="lgm"><stop offset="0" stop-color="${COL[0]}"/><stop offset="1" stop-color="${COL[1]}"/></linearGradient></defs><circle cx="7" cy="7" r="5" fill="url(#lgm)"/></svg>Color mezclado: probabilidad de cada grupo (γ)</span>`);
   const ec=extCol();
-  if(ec)o.push(`<span>Color del punto: <span style="font-weight:600">${esc(sh(D.extName))}</span></span>`,...ec.n.lvNames.map((l,i)=>`<span>${pt(EXTC[i%EXTC.length])}${esc(l)}</span>`));
+  if(ec)o.push(`<span>Color del punto: <span style="font-weight:600">${esc(sh(D.extName))}</span></span>`,...ec.n.lvNames.map((l,i)=>`<span>${pt(colNivel(i,ec.n.lvNames.length,ec.n.porCortes))}${esc(l)}</span>`));
   else if(v.mode==='hard')o.push(`<span>${pt(COL[0])}Color: grupo asignado</span>`,`<span>${pt(COL[0],'#111827',2)}Borde negro: asignación incierta</span>`);
   if(v.P)o.push(`<span><svg width="14" height="14" aria-hidden="true"><path d="M2,7H12M7,2V12" stroke="#374151" stroke-width="2.5" stroke-linecap="round"/></svg>Cruz: centro μₖ</span>`,`<span><svg width="18" height="12" aria-hidden="true"><ellipse cx="9" cy="6" rx="7.5" ry="4.5" fill="none" stroke="#374151" stroke-width="1.6"/></svg>Elipse: forma Σₖ (≈86% de cada normal)</span>`);
   const nk=v.mode!=='gray'&&v.P?v.P.mu.length:0;
@@ -507,16 +590,16 @@ const STEPS=[
    <p>Cada fila es una observación y cada columna una variable medida. El algoritmo solo usa las variables marcadas; la variable de comparación se guarda aparte para revisar los grupos al final, como una “respuesta” que el modelo nunca ve.</p>
    ${D?`<div class="kv"><span>Archivo <b>${esc(fileName)}</b></span><span>n = <b>${D.n}</b></span><span>r = <b>${D.r}</b></span>${D.dropped?`<span>${D.dropped} filas sin datos completos se excluyen</span>`:''}</div><p class="lbl" style="margin-bottom:6px">Primeras cinco filas:</p>${vista}`:''}`},code:code1},
  {t:'Entrada: valor inicial ψ⁽⁰⁾',tag:'Algoritmo EM · paso 1 de la Tabla 12.11',body(){const b=fitR.best,runs=fitR.runs,bi=runs.indexOf(Math.max(...runs.filter(Number.isFinite)));
-   return`<p>Primero se estandariza cada variable (se le resta su media y se divide entre su desviación estándar) para que todas pesen igual. Luego se necesita un punto de partida ψ⁽⁰⁾ = {πₖ, μₖ, Σₖ}: corremos k-medias, que reparte los datos en ${K} grupos de forma dura, y con esos grupos calculamos pesos, centros y covarianzas iniciales. Los colores de la gráfica son esa partición de k-medias.</p>
+   return`<p>Primero se estandariza cada variable (se le resta su media y se divide entre su desviación estándar) para que todas pesen igual. Luego se necesita un punto de partida ψ⁽⁰⁾ = {πₖ, μₖ, Σₖ}: se corre k-medias, que reparte los datos en ${K} grupos de forma dura, y con esos grupos se calculan pesos, centros y covarianzas iniciales. Los colores de la gráfica son esa partición de k-medias.</p>
    <p>Como la log-verosimilitud ℓ tiene máximos locales, el algoritmo completo se corre desde <b>n_init = ${NINIT}</b> arranques distintos y se conserva el de mayor ℓ:</p>
    <div class="starts">${runs.map((l,s)=>`<span class="${s===bi?'win':''}"><small>Arranque ${s+1}</small>${f(l,1)}</span>`).join('')}</div>
    <p class="lbl">En azul, el arranque ganador: es el que se sigue en los pasos siguientes.${new Set(runs.map(l=>l.toFixed(2))).size>1?' Distintos arranques llegaron a distintos valores de ℓ: son máximos locales.':' Todos los arranques llegaron al mismo valor: la solución es estable.'}</p>`},sec:'p1'},
  {t:'Datos completos',tag:'Algoritmo EM · paso 2 de la Tabla 12.11',body(){const ex=D.Z.slice(0,3);
-   return`<p>El EM imagina unos datos “completos” 𝒟 = {𝒟<sub>obs</sub>, 𝒟<sub>mis</sub>}. Lo observado son las mediciones xᵢ. Lo faltante son las indicadoras zᵢₖ: valen 1 si la observación i viene del grupo k y 0 si no. Nunca las vemos; por eso los puntos son grises.</p>
+   return`<p>El EM imagina unos datos “completos” 𝒟 = {𝒟<sub>obs</sub>, 𝒟<sub>mis</sub>}. Lo observado son las mediciones xᵢ. Lo faltante son las indicadoras zᵢₖ: valen 1 si la observación i viene del grupo k y 0 si no. Nunca se observan; por eso los puntos son grises.</p>
    <div class="scroll"><table><thead><tr><th>i</th>${D.names.map(n=>`<th>${esc(sh(n))}</th>`).join('')}${Array.from({length:K},(_,k)=>`<th>z<sub>i${k+1}</sub></th>`).join('')}</tr></thead><tbody>${ex.map((z,i)=>`<tr><td>${D.keep[i]+1}</td>${D.X[i].map(v=>`<td>${f(v,2)}</td>`).join('')}${Array.from({length:K},()=>'<td>?</td>').join('')}</tr>`).join('')}</tbody></table></div>
-   <p>Si conociéramos las zᵢₖ, estimar cada normal sería fácil (promedios por grupo). Como no, el EM alterna: en el paso E estima su valor esperado γᵢₖ = E[zᵢₖ | xᵢ, ψ], y en el paso M usa esas γ para reestimar ψ.</p>`},sec:'p2'},
+   <p>Si se conocieran las zᵢₖ, estimar cada normal sería fácil (promedios por grupo). Como no, el EM alterna: en el paso E estima su valor esperado γᵢₖ = E[zᵢₖ | xᵢ, ψ], y en el paso M usa esas γ para reestimar ψ.</p>`},sec:'p2'},
  {t:'Paso E: responsabilidades',tag:'Algoritmo EM · paso 3 (E) de la Tabla 12.11',body(){
-   return`<p>Con los parámetros actuales, para cada observación calculamos la probabilidad de venir de cada grupo:</p>
+   return`<p>Con los parámetros actuales, para cada observación se calcula la probabilidad de venir de cada grupo:</p>
    <p style="text-align:center">γᵢₖ = πₖ N(xᵢ | μₖ, Σₖ) / Σⱼ πⱼ N(xᵢ | μⱼ, Σⱼ)</p>
    <p>Como ℓ(ψ | 𝒟) es lineal en zᵢₖ, calcular Q(ψ | ψ⁽ᵐ⁾) solo requiere estas γᵢₖ (en scikit-learn, <code>predict_proba</code>). La densidad normal se evalúa con la factorización de Cholesky de cada Σₖ: cuesta O(nKr²) en las formas cuadráticas y O(Kr³) en factorizar.</p>
    <p>Los colores mezclados son observaciones repartidas entre grupos. Toca un punto para ver sus γ.</p>`},sec:'p3e'},
@@ -552,17 +635,17 @@ const STEPS=[
      :`<div class="duelo">${rival(ci?'Solo el BIC (el menor)':'El menor BIC',bb,du?du.bic.grupos:gen(bb.k),du?du.bic.dup||[]:[],du?du.bic.txt:'El modelo que mejor aproxima la densidad de los datos.')}
        <div class="vs" aria-hidden="true">vs</div>
        ${rival(ci?'BIC + contexto (el codo)':'El codo',cc,du?du.codo.grupos:gen(cc.k),[],du?du.codo.txt:'El último grupo que todavía baja el BIC en 10 puntos o más.')}</div>`;
-   const decision=du?du.decision(bb,cc,f(diff,1)):igual(bb,cc)?'':`<b>Empezamos con el codo, K = ${cc.k}.</b> Revisa que ${cc.k===1?'no tener grupos':`tener ${cc.k} grupos`} tenga sentido en tu problema; si la literatura o el contexto sugieren otro número, anótalo en el punto 3.`;
+   const decision=du?du.decision(bb,cc,f(diff,1)):igual(bb,cc)?'':`<b>Se empieza con el codo, K = ${cc.k}.</b> Revisa que ${cc.k===1?'no tener grupos':`tener ${cc.k} grupos`} tenga sentido en tu problema; si la literatura o el contexto sugieren otro número, anótalo en el punto 3.`;
    const ck=ctxK&&g.env[ctxK],tuCtx=ci?'':`<h3 class="sub"><i>3</i>¿Y el contexto de tu problema?</h3>
-   <p>La página solo conoce el contexto de las bases que preparamos (marcha y tiroides). Si la literatura o lo que sabes de tu problema sugieren un número de grupos, anótalo aquí: queda como nota y no cambia el modelo elegido.</p>
+   <p>La página solo conoce el contexto de las bases que se prepararon (marcha y tiroides). Si la literatura o lo que sabes de tu problema sugieren un número de grupos, anótalo aquí: queda como nota y no cambia el modelo elegido.</p>
    <div class="field">K según el contexto<select id="ctxK"><option value="0">Sin anotar</option>${[1,2,3,4,5,6].map(k=>`<option value="${k}" ${k===ctxK?'selected':''}>K = ${k}</option>`).join('')}</select></div>
    <div class="field">¿De dónde sale? (opcional)<input type="text" id="ctxNota" value="${esc(ctxNota)}" placeholder="p. ej., tres niveles de riesgo en la literatura"></div>
    ${ck?`${notaCtx()}<p>${ctxK===cc.k?`Coincide con el codo (K = ${cc.k}).`:`El codo sugiere K = ${cc.k}; tu contexto, K = ${ctxK}. Con el BIC, el mejor modelo con K = ${ctxK} es Σ ${TN[ck.t]} (BIC ${f(ck.b,1)}).`}</p><button data-mk="${ctxK}" data-mt="${ck.t}" ${ctxK===K&&ck.t===tipo?'disabled':''} style="width:100%;margin:0 0 16px">${ctxK===K&&ck.t===tipo?'En la gráfica ahora':`Ver K = ${ctxK} en la gráfica`}</button>`:''}`;
-   return`<p>Ajustamos K = 1 a 6 con las cuatro formas de Σ y comparamos con el BIC, que premia el ajuste y castiga el número de parámetros (más bajo es mejor).</p>
+   return`<p>Se ajusta K = 1 a 6 con las cuatro formas de Σ y los modelos se comparan con el BIC, que premia el ajuste y castiga el número de parámetros (más bajo es mejor).</p>
    <div class="fig" style="min-height:220px"><svg id="bicc" role="img" aria-label="BIC por número de grupos y forma de covarianza"></svg></div>
    <p class="lbl" style="margin:4px 0 16px">Punto relleno: menor BIC. Anillo punteado: el codo. Toca cualquier punto para usar ese modelo.</p>
    <h3 class="sub"><i>1</i>¿Vale la pena un grupo más?</h3>
-   <p>Cuánto baja el mejor BIC al pasar de K a K + 1. Para que un grupo más valga la pena pedimos que baje al menos ${UMBRAL} puntos, que es evidencia <b>muy fuerte</b> según Kass y Raftery (1995).</p>
+   <p>Cuánto baja el mejor BIC al pasar de K a K + 1. Para que un grupo más valga la pena, se pide que baje al menos ${UMBRAL} puntos, que es evidencia <b>muy fuerte</b> según Kass y Raftery (1995).</p>
    ${escalera}
    <h3 class="sub"><i>2</i>${ci?'¿Solo el BIC, o el BIC con el contexto?':'¿El menor BIC o el codo?'}</h3>
    ${duelo}
@@ -570,7 +653,7 @@ const STEPS=[
    ${tuCtx}
    ${!igual(act,bb)&&!igual(act,cc)?`<p class="note">Estás viendo K = ${K} con Σ ${TN[tipo]} (BIC ${f(g[tipo][K],1)}), que no es ninguno de los dos.</p>`:''}
    <details class="plegable"><summary>¿Qué es el codo?</summary>
-   <p>Es el K a partir del cual un grupo más ya no baja el BIC en al menos ${UMBRAL} puntos. En la gráfica es donde la curva deja de bajar y se aplana. Según Kass y Raftery (1995), una diferencia de BIC de 2 a 6 es evidencia positiva, de 6 a 10 fuerte y de más de 10 muy fuerte. Después revisamos que ese número de grupos sea consistente con lo que se sabe del problema.</p></details>
+   <p>Es el K a partir del cual un grupo más ya no baja el BIC en al menos ${UMBRAL} puntos. En la gráfica es donde la curva deja de bajar y se aplana. Según Kass y Raftery (1995), una diferencia de BIC de 2 a 6 es evidencia positiva, de 6 a 10 fuerte y de más de 10 muy fuerte. Después se revisa que ese número de grupos sea consistente con lo que se sabe del problema.</p></details>
    <details class="plegable aviso"><summary>¿Por qué el menor BIC no siempre da el número de grupos?</summary>
    <p><b>A. Estimar una densidad no es lo mismo que descubrir grupos.</b> El BIC mide qué tan bien aproxima la mezcla la densidad continua de los datos, penalizando por el número de parámetros. Si los datos de un solo grupo físico o clínico son asimétricos o tienen colas largas, el BIC agrega pequeñas componentes normales solo para “moldear” esas colas, y concluye erróneamente que hay más grupos.</p>
    <p><b>B. La forma de Σ compensa con más grupos.</b> El número de componentes K y las matrices Σₖ están acopladas. Si se fuerza una covarianza restrictiva (esférica o diagonal) sobre datos con correlaciones fuertes, el BIC compensa esa rigidez eligiendo un K más grande: arma una nube alargada encadenando varias normales. Las cuatro formas de Σ se explican en el paso 5.</p>
@@ -602,7 +685,7 @@ const STEPS=[
    const tog=`<div class="field" style="margin-bottom:6px">Color de los puntos en la gráfica</div><div class="seg" id="porExt" style="margin:0 0 6px"><button data-e="1" aria-pressed="${porExt}">${esc(name)}</button><button data-e="0" aria-pressed="${!porExt}">Grupos del modelo</button></div>
    <p class="lbl" style="margin:0 0 14px">${porExt?`Puntos: ${esc(name)}. Elipses: grupos del modelo.`:'Puntos y elipses: grupos del modelo.'}</p>`;
    return`${tog}${summary}${cutBox}
-   <div class="scroll"><table><thead><tr><th>Grupo</th>${lvNames.map((l,i)=>`<th>${porExt?`<span class="sw" style="background:${EXTC[i%EXTC.length]}"></span>`:''}${esc(l)}</th>`).join('')}</tr></thead><tbody>${tab.map((row,k)=>`<tr><td><span class="sw" style="background:${COL[k]}"></span>${k+1}</td>${row.map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+   <div class="scroll"><table><thead><tr><th>Grupo</th>${lvNames.map((l,i)=>`<th>${porExt?`<span class="sw" style="background:${colNivel(i,lvNames.length,porCortes)}"></span>`:''}${esc(l)}</th>`).join('')}</tr></thead><tbody>${tab.map((row,k)=>`<tr><td><span class="sw" style="background:${COL[k]}"></span>${k+1}</td>${row.map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
    <p>Índice de Rand ajustado (ARI) = <b>${f(ari,3)}</b>: los grupos y los niveles de ${esc(name)} ${word} (0 = como al azar, 1 = coincidencia perfecta). ${porCortes?`Si algunos grupos tienen ${esc(name)} claramente distinto pero el ARI es bajo, los grupos capturan parte de la variable, pero un mismo grupo contiene varios niveles.`:''}</p>`},sec:'p7'}
 ];
 function ARI(a,b){const ka=Math.max(...a)+1,kb=Math.max(...b)+1,T=Array.from({length:ka},()=>Array(kb).fill(0));a.forEach((x,i)=>T[x][b[i]]++);
@@ -651,6 +734,7 @@ function render(){
   $('ax2').hidden=vista!==3;if(con3)$('ax2').value=ejes3()[2];
   draw();showPick();$('leyenda').innerHTML=leyendaHTML();if(step===0)bindDatos();bindStep();
   if(step===5)startAnim();if(step===5)drawLL();if(step===6)drawBIC();if(step===8)drawStrip();
+  const h=hashVista();$('enlace').hidden=!h;if(h&&(step>0||location.hash)&&location.hash!==h)history.replaceState(null,'',h);
 }
 function bindStep(){
   if(step===5)$('replay').onclick=startAnim;
@@ -661,8 +745,15 @@ function bindStep(){
   if(step===8&&$('cuts'))$('cuts').onchange=e=>{const v=e.target.value.split(',').map(x=>Number(x.trim())).filter(Number.isFinite).sort((p,q)=>p-q);if(!v.length){$('cutErr').textContent='Escribe al menos un número.';return}cuts=v;render()};
 }
 function refit(){selPt=null;fitR=D?fit(K,tipo):null;if(fitR&&!fitR.best){fitR=null;dataErr=`No se pudo ajustar K = ${K} con Σ ${TN[tipo]}: alguna Σ quedó singular. Prueba otra K o forma.`}render()}
-function refresh(){prepare();if(!D){render();return}$('sBody').insertAdjacentHTML('beforeend','<p class="lbl">Ajustando modelos…</p>');
-  setTimeout(()=>{computeGrid();const m=modeloSugerido();if(m){K=m.k;tipo=m.t}refit()},20)}
+function refresh(){prepare();if(!D){render();return}$('sBody').insertAdjacentHTML('beforeend','<div class="progreso"><i id="progBar"></i></div><p class="lbl" id="progTxt">Ajustando modelos…</p>');
+  computeGrid(()=>{const m=modeloSugerido();if(m){K=m.k;tipo=m.t}
+    if(pendiente){const p=pendiente;pendiente=null;if(p.K&&grid[p.t]&&Number.isFinite(grid[p.t][p.K])){K=p.K;tipo=p.t}step=p.step;$('lab').scrollIntoView()}
+    refit()})}
+// --- Enlaces a una vista exacta (base, paso y modelo) ---
+const SLUG={'95':'marcha','190':'marcha-190','tir':'tiroides'};let pendiente=null;
+function hashVista(){if(!SLUG[presetKey]||!presetIntacto()||!fitR)return'';const m=grid&&modeloSugerido();return`#${SLUG[presetKey]}/paso-${step+1}`+(m&&(m.k!==K||m.t!==tipo)?`/k${K}-${tipo}`:'')}
+function leerHash(){const m=location.hash.match(/^#([a-z0-9-]+)\/paso-(\d+)(?:\/k(\d)-(full|tied|diag|spherical))?$/);if(!m)return null;const key=Object.keys(SLUG).find(k=>SLUG[k]===m[1]);
+  return key?{key,step:Math.min(Math.max(+m[2]-1,0),STEPS.length-1),K:m[3]?+m[3]:null,t:m[4]||null}:null}
 function load(txt,name,preset,key){setData(txt,name,preset,key);selPt=null;ctxK=0;ctxNota='';refresh()}
 function loadPreset(key){const pr=PRESETS[key];load(pr.csv,pr.file,pr,key)}
 
@@ -678,7 +769,75 @@ $('vseg').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)retur
 $('fullCode').innerHTML=hl(FULL);
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(FULL);$('copy').textContent='Copiado'}catch(e){$('copy').textContent='Selecciona y copia a mano'}setTimeout(()=>$('copy').textContent='Copiar código',2000)};
 const ro=new ResizeObserver(()=>{draw();drawLL();drawBIC();drawStrip()});ro.observe(plot);
-loadPreset('95');
+$('enlace').onclick=async()=>{const b=$('enlace');try{await navigator.clipboard.writeText(location.href.split('#')[0]+hashVista());b.textContent='Enlace copiado'}catch(e){b.textContent='No se pudo copiar'}setTimeout(()=>b.textContent='Copiar enlace',2000)};
+
+// --- Portada: el mismo modelo en los dos casos. Puntos: la respuesta real; elipses: los grupos que encontró el modelo ---
+const PAL={tir:['#1d5a3c','#c9a13b','#9e2335'],'95':['#1f3550','#52697f','#7d92a7','#a8b8c8']};   // tiroides por diagnóstico (categorías); marcha por GDI en un solo tono, sin colores de alarma
+const HERO={tir:{K:3,t:'diag',svg:'heroTir',ley:'leyTir',ari:'ariTir'},'95':{K:4,t:'tied',svg:'heroMar',ley:'leyMar',ari:'ariMar'}};   // los modelos que se eligen en el paso 7
+function casoHero(key){const pr=PRESETS[key],c=parseCSV(pr.csv).cols,iv=pr.vars.map(n=>c.find(x=>x.name===n)),ic=c.find(x=>x.name===pr.cmp),rows=[];
+  for(let i=0;i<iv[0].vals.length;i++)if(iv.every(x=>Number.isFinite(x.vals[i]))&&Number.isFinite(ic.vals[i]))rows.push(i);
+  const X=rows.map(i=>iv.map(x=>x.vals[i])),n=X.length,r=iv.length,mean=iv.map((_,j)=>X.reduce((a,x)=>a+x[j],0)/n),sd=iv.map((_,j)=>Math.sqrt(X.reduce((a,x)=>a+(x[j]-mean[j])**2,0)/n));
+  const Z=X.map(x=>x.map((v,j)=>(v-mean[j])/sd[j])),h=HERO[key],m=fit(h.K,h.t,Z).best,lab=m.g.map(g=>g.indexOf(Math.max(...g))),v=rows.map(i=>ic.vals[i]);
+  let lv,names;if(pr.cuts){lv=v.map(x=>pr.cuts.filter(q=>x>=q).length);names=[`GDI < ${pr.cuts[0]}`,...pr.cuts.slice(1).map((q,i)=>`${pr.cuts[i]}–${q}`),`≥ ${pr.cuts[pr.cuts.length-1]}`]}
+  else{const u=[...new Set(v)].sort((p,q)=>p-q);lv=v.map(x=>u.indexOf(x));names=u.map(x=>pr.etiquetas[x])}
+  const e=pr.ejes?[pr.vars.indexOf(pr.ejes[0]),pr.vars.indexOf(pr.ejes[1])]:[0,1];
+  return{Z,m,lv,names,ari:ARI(lab,lv),e,ejes:e.map(j=>nm(pr.vars[j]))}}
+const casos={};
+function drawHero(){for(const key in casos){const c=casos[key],h=HERO[key],s=$(h.svg);if(!s)continue;const W=s.clientWidth,H=s.clientHeight;if(!W)continue;
+  const[a,b]=c.e,xs=c.Z.map(p=>p[a]),ys=c.Z.map(p=>p[b]),x0=Math.min(...xs)-.35,x1=Math.max(...xs)+.35,y0=Math.min(...ys)-.35,y1=Math.max(...ys)+.35,pl=10,pb=22;
+  const X=q=>pl+(q-x0)/(x1-x0)*(W-pl-6),Y=q=>6+(1-(q-y0)/(y1-y0))*(H-pb-6),ink=getComputedStyle(document.body).getPropertyValue('--ink').trim()||'#111';let o=`<defs><clipPath id="c${h.svg}"><rect x="${pl}" y="0" width="${W-pl}" height="${H-pb}"/></clipPath></defs><g clip-path="url(#c${h.svg})">`;
+  o+=`<line x1="${pl}" x2="${W-6}" y1="${H-pb}" y2="${H-pb}" stroke="${ink}" stroke-opacity=".25"/><text x="${W-6}" y="${H-6}" font-size="11.5" text-anchor="end" fill="${ink}" fill-opacity=".6">${esc(c.ejes[0])} →</text><text x="${pl}" y="${H-6}" font-size="11.5" fill="${ink}" fill-opacity=".6">↑ ${esc(c.ejes[1])}</text>`;
+  c.Z.forEach((p,i)=>{o+=`<circle cx="${X(p[a]).toFixed(1)}" cy="${Y(p[b]).toFixed(1)}" r="3.6" fill="${PAL[key][c.lv[i]]}" fill-opacity=".9" stroke="#fffdf7" stroke-width=".8"/>`});
+  c.m.P.mu.forEach((m,k)=>{const S=c.m.P.S[k],A=S[a][a],B=S[a][b],C=S[b][b],tr=A+C,dt=A*C-B*B,q=Math.sqrt(Math.max(tr*tr/4-dt,0)),l1=tr/2+q,l2=Math.max(tr/2-q,1e-9),ang=Math.abs(B)>1e-12?Math.atan2(l1-A,B):(A>=C?0:Math.PI/2),u=[Math.cos(ang),Math.sin(ang)],w=[-u[1],u[0]];let d='';
+    for(let i=0;i<=64;i++){const t=i/64*2*Math.PI,pp=2*Math.cos(t)*Math.sqrt(l1),ss=2*Math.sin(t)*Math.sqrt(l2);d+=(i?'L':'M')+X(m[a]+pp*u[0]+ss*w[0]).toFixed(1)+','+Y(m[b]+pp*u[1]+ss*w[1]).toFixed(1)}
+    o+=`<path d="${d}Z" fill="none" stroke="${ink}" stroke-width="1.6" stroke-opacity=".85"/>`});
+  s.innerHTML=o+'</g>';
+  $(h.ley).innerHTML=c.names.map((nmx,i)=>`<span><span class="sw" style="background:${PAL[key][i]};margin:0"></span>${esc(nmx)}</span>`).join('')+`<span><svg width="18" height="12" aria-hidden="true"><ellipse cx="9" cy="6" rx="7.5" ry="4.5" fill="none" stroke="${ink}" stroke-width="1.5"/></svg>grupo del modelo (K = ${HERO[key].K})</span>`;
+  $(h.ari).textContent=f(c.ari,2)}}
+setTimeout(()=>{for(const key in HERO){try{casos[key]=casoHero(key)}catch(e){}}drawHero()},30);
+document.querySelectorAll('[data-ir]').forEach(b=>b.onclick=()=>{pendiente={key:b.dataset.ir,step:0,K:null,t:null};loadPreset(b.dataset.ir)});
+$('subirHero').onclick=()=>{step=0;subiendo=true;render();$('lab').scrollIntoView({behavior:'smooth'});const fl=$('file');if(fl)fl.click()};
+
+// --- Tema navideño: paleta pino, crema y dorado, con nieve suave; se puede apagar y la elección se recuerda ---
+let nieveReq=null;
+function nieve(){const cv=$('nieve'),ctx=cv.getContext('2d'),on=document.body.classList.contains('navidad');if(nieveReq){cancelAnimationFrame(nieveReq);nieveReq=null}
+  const r=cv.getBoundingClientRect(),d=devicePixelRatio||1,W=r.width,H=r.height;cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,W,H);if(!on)return;
+  const nuevo=y=>({x:Math.random()*W,y:y??Math.random()*H,r:.7+Math.random()*2,v:.2+Math.random()*.5,a:Math.random()*6.28,o:.25+Math.random()*.45});
+  const F=Array.from({length:Math.round(W/16)},()=>nuevo());
+  // Unos pocos regalos que caen más lento y giran un poco
+  const CAJA=[['#9e2335','#f3e6c8'],['#c9a13b','#7a1f2c'],['#2c7350','#f3e6c8']],regalo=y=>({x:Math.random()*W,y:y??Math.random()*H,s:11+Math.random()*7,v:.35+Math.random()*.3,a:Math.random()*6.28,g:(Math.random()-.5)*.01,c:CAJA[Math.floor(Math.random()*CAJA.length)]});
+  const G=Array.from({length:Math.max(3,Math.round(W/230))},()=>regalo());
+  const caja=p=>{const h=p.s/2;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(Math.sin(p.a)*.35);ctx.globalAlpha=.92;
+    ctx.fillStyle=p.c[0];ctx.fillRect(-h,-h*.7,p.s,p.s*.85);ctx.fillRect(-h*1.1,-h*.95,p.s*1.1,p.s*.28);   // caja y tapa
+    ctx.fillStyle=p.c[1];ctx.fillRect(-p.s*.08,-h*.95,p.s*.16,p.s*1.1);ctx.fillRect(-h*1.1,-h*.82,p.s*1.1,p.s*.1);   // listón
+    ctx.beginPath();ctx.ellipse(-p.s*.17,-h*1.05,p.s*.17,p.s*.1,-.5,0,6.283);ctx.ellipse(p.s*.17,-h*1.05,p.s*.17,p.s*.1,.5,0,6.283);ctx.fill();ctx.restore()};   // moño
+  // Santa en paracaídas: baja despacio por el lado derecho y vuelve a empezar después de una pausa
+  const santaNuevo=y=>({x:W*(.6+Math.random()*.3),y:y??H*.25,v:.6,a:Math.random()*6.28,sc:W<700?.8:1.15});const S=santaNuevo();
+  const santa=p=>{const c=ctx;c.save();c.translate(p.x,p.y);c.rotate(Math.sin(p.a)*.12);c.scale(p.sc,p.sc);c.globalAlpha=1;c.lineCap='round';
+    c.strokeStyle='rgba(247,242,232,.8)';c.lineWidth=.8;c.beginPath();[[-26,-50],[-9,-50],[9,-50],[26,-50]].forEach(([x,y])=>{c.moveTo(x,y);c.lineTo(x<0?-12:12,-8)});c.stroke();   // cuerdas
+    for(let i=0;i<4;i++){c.beginPath();c.moveTo(0,-50);c.arc(0,-50,27,Math.PI+i*Math.PI/4,Math.PI+(i+1)*Math.PI/4);c.closePath();c.fillStyle=i%2?'#f3e6c8':'#b3263a';c.fill()}   // paracaídas
+    c.strokeStyle='#b3263a';c.lineWidth=4.5;c.beginPath();c.moveTo(-10,-1);c.lineTo(-12,-8);c.moveTo(10,-1);c.lineTo(12,-8);c.stroke();   // brazos
+    c.fillStyle='#1d1d1d';[[-12,-8],[12,-8],[-6,24],[6,24]].forEach(([x,y],i)=>{c.beginPath();i<2?c.arc(x,y,2.6,0,6.283):c.ellipse(x,y,4.2,2.8,0,0,6.283);c.fill()});   // guantes y botas
+    c.fillStyle='#b3263a';c.beginPath();c.ellipse(0,8,12.5,15,0,0,6.283);c.fill();   // cuerpo
+    c.fillStyle='#f7f2e8';c.beginPath();c.ellipse(0,21,11,3.6,0,0,6.283);c.fill();c.fillRect(-1.6,-5,3.2,26);   // ribete
+    c.fillStyle='#1d1d1d';c.fillRect(-12.5,8,25,4);c.strokeStyle='#d9b65a';c.lineWidth=1.2;c.strokeRect(-3,7.6,6,4.8);   // cinturón
+    c.fillStyle='#f1c7a1';c.beginPath();c.arc(0,-11,7.5,0,6.283);c.fill();   // cara
+    c.fillStyle='#fff';c.beginPath();c.ellipse(0,-7,8.5,7.5,0,0,Math.PI);c.fill();c.beginPath();c.ellipse(0,-8.5,5,1.8,0,0,6.283);c.fill();   // barba y bigote
+    c.fillStyle='#1d1d1d';c.beginPath();c.arc(-2.6,-12.5,.9,0,6.283);c.arc(2.6,-12.5,.9,0,6.283);c.fill();
+    c.fillStyle='#e8a0a0';c.beginPath();c.arc(-4.8,-10,1.4,0,6.283);c.arc(4.8,-10,1.4,0,6.283);c.fill();   // mejillas
+    c.fillStyle='#b3263a';c.beginPath();c.moveTo(-7.5,-16);c.quadraticCurveTo(1,-31,12,-27);c.lineTo(7.5,-16);c.closePath();c.fill();   // gorro
+    c.fillStyle='#fff';c.fillRect(-8.5,-17.5,17,3.6);c.beginPath();c.arc(12,-27,2.8,0,6.283);c.fill();c.restore()};
+  const pinta=()=>{ctx.clearRect(0,0,W,H);ctx.fillStyle='#fff';for(const p of F){ctx.globalAlpha=p.o;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.283);ctx.fill()}G.forEach(caja);santa(S);ctx.globalAlpha=1};
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){pinta();return}   // sin movimiento: nieve quieta
+  const paso=()=>{for(const p of F){p.y+=p.v;p.a+=.012;p.x+=Math.sin(p.a)*.25;if(p.y>H+4)Object.assign(p,nuevo(-4))}for(const p of G){p.y+=p.v;p.a+=.02;p.x+=Math.sin(p.a)*.3;if(p.y>H+20)Object.assign(p,regalo(-20))}S.y+=S.v;S.a+=.015;S.x+=Math.sin(S.a)*.35;if(S.y>H+60)Object.assign(S,santaNuevo(-90-Math.random()*500));pinta();nieveReq=requestAnimationFrame(paso)};paso()}
+function tema(on){document.body.classList.toggle('navidad',on);const b=$('tema');b.setAttribute('aria-pressed',on);b.textContent=on?'❄ Navidad: sí':'❄ Navidad: no';
+  try{localStorage.setItem('navidad',on?'1':'0')}catch(e){}nieve();drawHero()}
+$('tema').onclick=()=>tema(!document.body.classList.contains('navidad'));
+let guardado=null;try{guardado=localStorage.getItem('navidad')}catch(e){}tema(guardado!=='0');
+new ResizeObserver(()=>{drawHero();nieve()}).observe($('inicio'));
+
+const h0=leerHash();if(h0){pendiente=h0;loadPreset(h0.key)}else loadPreset('95');
+addEventListener('hashchange',()=>{const h=leerHash();if(h&&location.hash!==hashVista()){pendiente=h;loadPreset(h.key)}});
 }
 </script>
 </body>
